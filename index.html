@@ -34,7 +34,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 .calc-keys .calc-zero{grid-column:span 2}.rate-box{background:#eef7f2;border:1px solid #cfe6d8;border-radius:12px;padding:12px;margin:12px 0}.rate-box form{align-items:end}
 @media(max-width:600px){.rowline{grid-template-columns:1fr 1fr}.rowline label:first-child{grid-column:1/-1}.invoice-head{display:block}.grid{grid-template-columns:1fr 1fr}}
 @page{size:A4 portrait;margin:12mm}@media print{html,body{background:#fff!important;width:100%;margin:0;padding:0}body{direction:rtl}.no-print,header,.tabs,.page:not(#invoices){display:none!important}main{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}.page#invoices{display:block!important}.panel.editor{display:none!important}.invoice-paper{display:block!important;width:100%!important;max-width:100%!important;border:1.5px solid #263d52;border-radius:0;margin:0!important;padding:10mm!important;page-break-inside:avoid;break-inside:avoid}.invoice-head{display:flex;flex-direction:row;justify-content:space-between}.invoice-meta{grid-template-columns:1fr 1fr}.invoice-paper table{width:100%;font-size:11pt}.invoice-paper th,.invoice-paper td{padding:7px 5px}.invoice-paper .totals{gap:12px;justify-content:space-between;flex-wrap:wrap}}
-</style></head>
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+</head>
 <body>
 <header><h1>عصام الكريدي</h1><div>المحاسبة والمبيعات والمشتريات والمستودع</div></header>
 <main>
@@ -78,7 +82,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 <label>سعر الشراء<input name="buy" type="number" min="0" step="any" value="0"></label>
 <label>سعر البيع<input name="sell" type="number" min="0" step="any" value="0"></label>
 <label>العملة<select name="currency"><option value="SYP">ليرة سورية</option><option value="USD">دولار</option></select></label>
-</form><p><button class="primary" id="saveItem">إضافة المادة</button> <button type="button" id="zeroStock" class="danger">إرجاع رصيد المستودع إلى صفر</button></p><p class="note">هذا الإجراء يصفر كميات جميع المواد فقط، ولا يحذف أسماء المواد أو أسعارها أو الفواتير.</p><div id="itemRows" class="tablewrap"></div>
+</form><p><button class="primary" id="saveItem">إضافة المادة</button> <button type="button" id="cancelItemEdit" class="hidden">إلغاء التعديل</button> <button type="button" id="zeroStock" class="danger">إرجاع رصيد المستودع إلى صفر</button></p><p class="note">هذا الإجراء يصفر كميات جميع المواد فقط، ولا يحذف أسماء المواد أو أسعارها أو الفواتير.</p><div id="itemRows" class="tablewrap"></div>
 </section>
 <section id="invoices" class="page">
 <div class="panel editor no-print">
@@ -180,12 +184,15 @@ db.cash ||= [];db.items ||= [];db.invoices ||= [];db.payments ||= [];db.closings
 const $=s=>document.querySelector(s), today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
-function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render();if(window.essamCloudSave)window.essamCloudSave(db)}
+window.essamGetLocalData=()=>JSON.parse(JSON.stringify(db));
+window.essamLoadCloudData=(data)=>{db={...db,...data};db.cash||=[];db.items||=[];db.invoices||=[];db.payments||=[];db.closings||=[];db.seq||={بيع:1,شراء:1};db.exchangeRate=Number(db.exchangeRate)||0;localStorage.setItem(KEY,JSON.stringify(db));render();};
 function nextNo(kind){return String(db.seq[kind]||1).padStart(4,'0')}
 function refreshNo(){$('#invoiceNo').value=nextNo($('#kind').value)}
 function convertCurrency(amount,from,to,rate){if(from===to)return Number(amount);if(!(rate>0))return null;return from==='USD'?Number(amount)*rate:Number(amount)/rate;}
 // ماسح باركود بالكاميرا: BarcodeDetector مع بديل ZXing للمتصفحات التي لا تدعمه
 let scanStream=null, scanTimer=null, scanTarget=null, barcodeDetector=null, zxingReader=null, zxingControls=null, scanBusy=false;
+let editingItemIndex=null;
 const scannerModal=$('#scannerModal'), scannerVideo=$('#scannerVideo'), scannerStatus=$('#scannerStatus');
 function setScannedValue(value){
  const targetEl=scanTarget, scanned=String(value||'').trim();
@@ -195,7 +202,7 @@ function setScannedValue(value){
   if(scanned)quickAddInvoiceItem(scanned);
   return;
  }
- if(targetEl){targetEl.value=scanned;targetEl.dispatchEvent(new Event('input',{bubbles:true}));targetEl.dispatchEvent(new Event('change',{bubbles:true}));targetEl.focus();}
+ if(targetEl){targetEl.value=scanned;targetEl.dispatchEvent(new Event('input',{bubbles:true}));targetEl.dispatchEvent(new Event('change',{bubbles:true}));targetEl.focus();if(targetEl.id==='itemCode')fillItemFromBarcode(scanned);}
  scannerStatus.textContent='تمت قراءة الباركود: '+scanned;
 }
 function quickAddInvoiceItem(code){
@@ -208,6 +215,29 @@ function quickAddInvoiceItem(code){
  const qty=row.querySelector('.ln-qty');qty.focus();qty.select();
 }
 
+function fillItemFromBarcode(code){
+ const item=db.items.find(x=>String(x.code||'').trim()===String(code||'').trim());
+ if(item){
+  const form=$('#itemForm');
+  ['name','unit','qty','buy','sell','currency'].forEach(k=>{if(form.elements[k])form.elements[k].value=item[k]??(k==='unit'?'قطعة':k==='currency'?'SYP':0)});
+  $('#saveItem').textContent='حفظ تعديل المادة';
+  $('#cancelItemEdit').classList.remove('hidden');
+  editingItemIndex=db.items.indexOf(item);
+  alert('تم العثور على المادة: '+item.name+' — تم تعبئة الاسم والأسعار تلقائياً.');
+ }else{
+  $('#itemForm [name=name]').focus();
+  alert('الباركود جديد. أدخل اسم المادة وسعر الشراء والبيع ثم اضغط إضافة المادة.');
+ }
+}
+function startItemEdit(index){
+ const item=db.items[index];if(!item)return;
+ editingItemIndex=index;
+ const form=$('#itemForm');
+ ['code','name','unit','qty','buy','sell','currency'].forEach(k=>{if(form.elements[k])form.elements[k].value=item[k]??(k==='unit'?'قطعة':k==='currency'?'SYP':0)});
+ $('#saveItem').textContent='حفظ تعديل المادة';$('#cancelItemEdit').classList.remove('hidden');
+ document.querySelector('[data-page=items]').click();window.scrollTo({top:0,behavior:'smooth'});
+}
+function cancelItemEdit(){editingItemIndex=null;$('#itemForm').reset();$('#itemForm [name=qty]').value=0;$('#itemForm [name=buy]').value=0;$('#itemForm [name=sell]').value=0;$('#saveItem').textContent='إضافة المادة';$('#cancelItemEdit').classList.add('hidden');}
 function loadZXing(){return new Promise((resolve,reject)=>{
  if(window.ZXing?.BrowserMultiFormatReader){resolve(window.ZXing);return;}
  const old=document.querySelector('script[data-zxing-lib]');
@@ -332,8 +362,9 @@ $('#cashRows').innerHTML=db.cash.length
  ? '<table><tr><th>التاريخ</th><th>الحركة</th><th>الشخص / الجهة</th><th>المبلغ</th><th>العملة</th><th>رقم السند</th><th>إجراء</th></tr>'+db.cash.map((x,i)=>({x,i})).reverse().map(({x,i})=>'<tr><td>'+esc(x.date)+'</td><td>'+(x.type==='in'?'وارد':x.type==='opening'?'رصيد افتتاحي':'صادر')+'</td><td>'+esc(x.party||'')+'</td><td>'+fmt(x.amount)+'</td><td>'+esc(x.currency)+'</td><td>'+esc(x.voucher||'')+'</td><td><button type="button" class="danger" data-cash-del="'+i+'">حذف</button></td></tr>').join('')+'</table>'
  : 'لا توجد حركات';
 document.querySelectorAll('[data-cash-del]').forEach(b=>b.onclick=()=>removeCash(+b.dataset.cashDel));
-$('#itemRows').innerHTML='<table><tr><th>الكود / الباركود</th><th>المادة</th><th>الكمية</th><th>الوحدة</th><th>شراء ل.س</th><th>بيع / العملة الأصلية</th><th>إجراء</th></tr>'+db.items.map((x,i)=>{let b=convertCurrency(x.buy||0,x.currency||'SYP','SYP',db.exchangeRate),v=convertCurrency(x.sell||0,x.currency||'SYP','SYP',db.exchangeRate);return '<tr><td>'+esc(x.code||'—')+'</td><td>'+esc(x.name)+'</td><td>'+fmt(x.qty)+'</td><td>'+esc(x.unit)+'</td><td>'+fmt(b===null?x.buy:b)+' ل.س</td><td>'+fmt(x.sell)+' '+(x.currency==='USD'?'$':'ل.س')+(x.currency==='USD'&&db.exchangeRate>0?' <small>('+fmt(v)+' ل.س)</small>':'')+'</td><td><button type="button" class="danger" data-item-del="'+i+'">حذف</button></td></tr>'}).join('')+'</table>';
+$('#itemRows').innerHTML='<table><tr><th>الكود / الباركود</th><th>المادة</th><th>الكمية</th><th>الوحدة</th><th>شراء ل.س</th><th>بيع / العملة الأصلية</th><th>إجراء</th></tr>'+db.items.map((x,i)=>{let b=convertCurrency(x.buy||0,x.currency||'SYP','SYP',db.exchangeRate),v=convertCurrency(x.sell||0,x.currency||'SYP','SYP',db.exchangeRate);return '<tr><td>'+esc(x.code||'—')+'</td><td>'+esc(x.name)+'</td><td>'+fmt(x.qty)+'</td><td>'+esc(x.unit)+'</td><td>'+fmt(b===null?x.buy:b)+' ل.س</td><td>'+fmt(x.sell)+' '+(x.currency==='USD'?'$':'ل.س')+(x.currency==='USD'&&db.exchangeRate>0?' <small>('+fmt(v)+' ل.س)</small>':'')+'</td><td><button type="button" data-item-edit="'+i+'">تعديل</button> <button type="button" class="danger" data-item-del="'+i+'">حذف</button></td></tr>'}).join('')+'</table>';
 document.querySelectorAll('[data-item-del]').forEach(b=>b.onclick=()=>removeItem(+b.dataset.itemDel));
+document.querySelectorAll('[data-item-edit]').forEach(b=>b.onclick=()=>startItemEdit(+b.dataset.itemEdit));
 $('#zeroStock').onclick=zeroStock;
 const q=($('#invoiceSearch')?.value||'').trim().toLocaleLowerCase();
 const matched=db.invoices.slice().reverse().filter(x=>
@@ -348,7 +379,9 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
 $('#saveCash').onclick=()=>{let f=Object.fromEntries(new FormData($('#cashForm')));f.amount=+f.amount;if(!f.amount||f.amount<0)return alert('أدخل مبلغاً صحيحاً');db.cash.push(f);$('#cashForm').reset();$('#cashForm [name=date]').value=today();save()};
 $('#saveRate').onclick=()=>{const rate=Number($('#exchangeRate').value);if(!(rate>0))return alert('أدخل سعر صرف صحيحاً أكبر من صفر');db.exchangeRate=rate;save();alert('تم حفظ سعر الصرف اليومي.');};
 $('#invoiceForm [name=currency]').addEventListener('change',()=>document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem));
-$('#saveItem').onclick=()=>{let f=Object.fromEntries(new FormData($('#itemForm')));if(!f.name.trim())return;f.code=String(f.code||'').trim();if(f.code&&db.items.some(x=>String(x.code||'').trim()===f.code))return alert('هذا الكود مسجل لمادة أخرى.');f.qty=+f.qty;f.buy=+f.buy;f.sell=+f.sell;db.items.push(f);$('#itemForm').reset();save()};
+$('#saveItem').onclick=()=>{let f=Object.fromEntries(new FormData($('#itemForm')));if(!f.name.trim())return alert('أدخل اسم المادة');f.code=String(f.code||'').trim();if(f.code&&db.items.some((x,i)=>String(x.code||'').trim()===f.code&&i!==editingItemIndex))return alert('هذا الكود مسجل لمادة أخرى.');f.qty=+f.qty;f.buy=+f.buy;f.sell=+f.sell;if(editingItemIndex!==null){db.items[editingItemIndex]={...db.items[editingItemIndex],...f};cancelItemEdit();}else{db.items.push(f);$('#itemForm').reset();}save()};
+$('#cancelItemEdit').onclick=cancelItemEdit;
+$('#itemCode').addEventListener('change',()=>{if($('#itemCode').value.trim())fillItemFromBarcode($('#itemCode').value.trim())});
 $('#invoiceSearch').addEventListener('input',render);$('#addLine').onclick=addLine;$('#saveInvoice').onclick=saveInvoice;$('#clearInvoice').onclick=newInvoice;$('#kind').onchange=()=>{refreshNo();document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem);};$('#invoiceForm [name=paid]').oninput=calc;$('#discountType').onchange=calc;$('#discountValue').oninput=calc;
 // الآلة الحاسبة
 let calcCurrent='0', calcStored=null, calcOperator=null, calcFresh=false;
@@ -443,4 +476,31 @@ requirePasswordOnStartup();
 
 $('#cashForm [name=date]').value=today();newInvoice();render();
 })();
-</script></body></html>
+</script>
+<div id="cloudAuth" style="position:fixed;inset:0;z-index:20000;background:#10243aee;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Tahoma,Arial,sans-serif">
+ <div style="background:white;border-radius:16px;padding:20px;width:min(100%,430px);color:#172536">
+  <h2 style="margin-top:0">عصام الكريدي — الحساب السحابي</h2>
+  <p>أنشئ حساباً أو سجّل الدخول لمزامنة بياناتك بين أجهزتك.</p>
+  <label style="display:block;margin:10px 0">البريد الإلكتروني<input id="cloudEmail" type="email" autocomplete="email" style="display:block;width:100%;padding:12px;box-sizing:border-box" /></label>
+  <label style="display:block;margin:10px 0">كلمة المرور<input id="cloudPassword" type="password" autocomplete="current-password" style="display:block;width:100%;padding:12px;box-sizing:border-box" /></label>
+  <button id="cloudLogin" style="background:#16845b;color:white;margin:4px">تسجيل الدخول</button>
+  <button id="cloudRegister" style="background:#10243a;color:white;margin:4px">إنشاء حساب جديد</button>
+  <button id="cloudLogout" style="display:none;margin:4px">تسجيل الخروج</button>
+  <p id="cloudStatus" style="font-size:13px;line-height:1.7"></p>
+ </div>
+</div>
+<script>
+(()=>{
+ const cfg={apiKey:"AIzaSyAuKRkNSXqreabeMzT4i4xfEYbvCc8Vob0",authDomain:"essam-alkredi-app.firebaseapp.com",projectId:"essam-alkredi-app",storageBucket:"essam-alkredi-app.firebasestorage.app",messagingSenderId:"1020185617510",appId:"1:1020185617510:web:117229e58f1335ca2cb9a7",measurementId:"G-LYFC8LET8V"};
+ const status=document.getElementById('cloudStatus'),box=document.getElementById('cloudAuth');
+ let auth,store,currentUser=null,ready=false,writeTimer=null;
+ try{firebase.initializeApp(cfg);auth=firebase.auth();store=firebase.firestore();}catch(e){status.textContent='تعذر تهيئة Firebase: '+e.message;return;}
+ const shopRef=()=>store.collection('users').doc(currentUser.uid).collection('shops').doc('main').collection('appdata').doc('state');
+ window.essamCloudSave=(data)=>{if(!currentUser||!ready)return;clearTimeout(writeTimer);writeTimer=setTimeout(()=>shopRef().set({data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>{status.textContent='تعذر حفظ المزامنة: '+e.message}),900);};
+ async function sign(mode){const email=document.getElementById('cloudEmail').value.trim(),password=document.getElementById('cloudPassword').value;if(!email||password.length<6){status.textContent='أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.';return;}status.textContent='جارٍ الاتصال...';try{if(mode==='new')await auth.createUserWithEmailAndPassword(email,password);else await auth.signInWithEmailAndPassword(email,password);}catch(e){status.textContent='لم ينجح الدخول: '+e.message;}}
+ document.getElementById('cloudLogin').onclick=()=>sign('login');document.getElementById('cloudRegister').onclick=()=>sign('new');
+ document.getElementById('cloudLogout').onclick=()=>auth.signOut();
+ auth.onAuthStateChanged(async user=>{currentUser=user;ready=false;if(!user){box.style.display='flex';document.getElementById('cloudLogout').style.display='none';status.textContent='سجّل الدخول أو أنشئ حساباً للمتابعة.';return;}status.textContent='تم تسجيل الدخول. جارٍ تحميل بيانات هذا الحساب...';document.getElementById('cloudLogout').style.display='inline-block';try{const snap=await shopRef().get();if(snap.exists&&snap.data().data){window.essamLoadCloudData(snap.data().data);status.textContent='تم تحميل بيانات حسابك من السحابة.';}else{const local=window.essamGetLocalData();await shopRef().set({data:local,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});status.textContent='تم حفظ نسخة بيانات هذا الجهاز في حسابك السحابي لأول مرة.';}ready=true;box.style.display='none';}catch(e){status.textContent='تعذر الوصول إلى قاعدة البيانات. راجع قواعد Firestore. '+e.message;}});
+})();
+</script>
+</body></html>
