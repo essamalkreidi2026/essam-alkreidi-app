@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>عصام الكريدي</title>
+<style>
+:root{--navy:#10243a;--green:#16845b;--bg:#f3f6f8;--line:#dce4e9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:#172536}
+header{background:var(--navy);color:#fff;padding:20px;border-radius:0 0 20px 20px}header h1{margin:0 0 5px}
+main{max-width:950px;margin:auto;padding:14px}.tabs{display:flex;gap:7px;overflow:auto;padding:12px 0}
+button{border:0;border-radius:9px;padding:11px 14px;background:#e4ecef;color:var(--navy);font-weight:bold;cursor:pointer}.menu-link{display:inline-block;text-decoration:none;border-radius:9px;padding:11px 14px;background:#16845b;color:#fff;font-weight:bold;white-space:nowrap}
+button.primary{background:var(--green);color:white}.tabs button.active{background:var(--navy);color:white}
+.panel,.metric{background:white;border-radius:14px;padding:15px;box-shadow:0 2px 12px #10243a0c;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric small{display:block;color:#718096}.metric b{display:block;font-size:20px;margin-top:7px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{font-size:13px;color:#536273}
+input,select,textarea{width:100%;margin-top:5px;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;min-width:0}
+.full{grid-column:1/-1}.page{display:none}.page.active{display:block}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;padding:9px 6px;border-bottom:1px solid #edf0f2}th{color:#718096}
+.tablewrap{overflow-x:auto;margin-top:12px}.rowline{display:grid;grid-template-columns:2fr .8fr 1fr 1fr auto;gap:6px;align-items:end;margin:9px 0}
+.rowline label{min-width:0}.rowline button{padding:10px}.totals{display:flex;gap:18px;flex-wrap:wrap;margin:15px 0;font-weight:bold}
+.note{font-size:12px;color:#718096;line-height:1.7}.hidden{display:none}
+.invoice-paper{background:white;border:2px solid #263d52;border-radius:3px;padding:18px;margin-top:15px}
+.invoice-head{display:flex;justify-content:space-between;gap:12px;border-bottom:3px double #263d52;padding-bottom:12px}
+.invoice-head h2{margin:0}.invoice-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.invoice-meta div{border:1px solid #ccd5dc;padding:8px;min-height:35px}
+.invoice-paper table th{background:#edf2f5;color:#172536}.signs{display:flex;justify-content:space-between;margin-top:35px}
+ .calc-box{max-width:390px;margin:12px auto;padding:14px;border:1px solid var(--line);border-radius:14px;background:#f7fafb}
+.calc-display{height:62px!important;font-size:26px!important;text-align:left;font-weight:bold;background:#fff!important}
+.calc-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.calc-keys button{min-height:54px;font-size:19px;background:#e5edf0}
+.calc-keys .calc-clear{background:#f4dede;color:#8b2525}
+.calc-keys .calc-equals{background:var(--green);color:white;grid-row:span 2}
+.calc-keys .calc-zero{grid-column:span 2}.rate-box{background:#eef7f2;border:1px solid #cfe6d8;border-radius:12px;padding:12px;margin:12px 0}.rate-box form{align-items:end}
+@media(max-width:600px){.rowline{grid-template-columns:1fr 1fr}.rowline label:first-child{grid-column:1/-1}.invoice-head{display:block}.grid{grid-template-columns:1fr 1fr}}
+@page{size:A4 portrait;margin:12mm}@media print{html,body{background:#fff!important;width:100%;margin:0;padding:0}body{direction:rtl}.no-print,header,.tabs,.page:not(#invoices){display:none!important}main{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}.page#invoices{display:block!important}.panel.editor{display:none!important}.invoice-paper{display:block!important;width:100%!important;max-width:100%!important;border:1.5px solid #263d52;border-radius:0;margin:0!important;padding:10mm!important;page-break-inside:avoid;break-inside:avoid}.invoice-head{display:flex;flex-direction:row;justify-content:space-between}.invoice-meta{grid-template-columns:1fr 1fr}.invoice-paper table{width:100%;font-size:11pt}.invoice-paper th,.invoice-paper td{padding:7px 5px}.invoice-paper .totals{gap:12px;justify-content:space-between;flex-wrap:wrap}}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<header><h1>عصام الكريدي</h1><div>المحاسبة والمبيعات والمشتريات والمستودع</div></header>
+<main>
+<div class="grid">
+<div class="metric"><small>رصيد الليرة السورية</small><b id="balanceSyp">0</b></div>
+<div class="metric"><small>رصيد الدولار</small><b id="balanceUsd">0</b></div>
+</div>
+<nav class="tabs no-print">
+<button class="active" data-page="home">الرئيسية</button>
+<button data-page="cash">الصادر والوارد</button>
+<button data-page="items">المواد</button>
+<button data-page="invoices">الفواتير</button>
+<button data-page="accounts">الديون والتقارير</button>
+<button data-page="calculator">الآلة الحاسبة</button>
+<button data-page="backup">النسخ الاحتياطي</button>
+<a class="menu-link" href="https://wa.me/" target="_blank" rel="noopener">واتساب</a>
+</nav>
+<section id="home" class="page active panel"><h3>مرحباً بك</h3><p>من قسم الفواتير يمكنك إنشاء فاتورة بيع أو شراء وكتابة المواد يدوياً. رقم كل فاتورة يُنشأ تلقائياً ولا يُعاد استخدامه بعد الحذف.</p><p class="note">البيانات محفوظة محلياً في المتصفح على هذا الجهاز. استخدم النسخ الاحتياطي بانتظام.</p></section>
+<section id="cash" class="page panel">
+<h3>تسجيل حركة الصندوق</h3>
+<form id="cashForm">
+<label>نوع الحركة<select name="type"><option value="in">وارد / قبض</option><option value="out">صادر / صرف</option><option value="opening">رصيد افتتاحي</option></select></label>
+<label>العملة<select name="currency"><option value="SYP">ليرة سورية</option><option value="USD">دولار</option></select></label>
+<label>المبلغ<input name="amount" type="number" min=".01" step="any" required></label>
+<label>التاريخ<input name="date" type="date" required></label>
+<label>الشخص أو الجهة<input name="party"></label><label>رقم السند<input name="voucher"></label>
+<label class="full">البيان<input name="note"></label></form>
+<p><button class="primary" id="saveCash">حفظ الحركة</button></p><div id="cashRows" class="tablewrap"></div>
+</section>
+<section id="items" class="page panel">
+<h3>إضافة مادة للمستودع</h3>
+<div class="rate-box">
+ <h4 style="margin:0 0 8px">سعر صرف الدولار اليوم</h4>
+ <form id="rateForm"><label>سعر 1 دولار بالليرة السورية<input id="exchangeRate" name="rate" type="number" min="0.000001" step="any" placeholder="مثال: 12000" required></label><button type="button" class="primary" id="saveRate">حفظ سعر الصرف</button></form>
+ <p class="note" id="rateInfo">أدخل سعر الصرف لتحويل أسعار المواد بين الدولار والليرة تلقائياً.</p>
+</div>
+<form id="itemForm">
+<label>كود المادة / الباركود<input id="itemCode" name="code" inputmode="numeric" autocomplete="off" placeholder="امسح الباركود أو اكتب الكود"><button type="button" class="scan-btn" data-scan="itemCode">📷 تصوير الباركود</button></label>
+<label>اسم المادة<input name="name" required></label><label>الوحدة<select name="unit"><option>قطعة</option><option>طرد</option></select></label>
+<label>الكمية<input name="qty" type="number" min="0" step="any" value="0"></label>
+<label>سعر الشراء<input name="buy" type="number" min="0" step="any" value="0"></label>
+<label>سعر البيع<input name="sell" type="number" min="0" step="any" value="0"></label>
+<label>العملة<select name="currency"><option value="SYP">ليرة سورية</option><option value="USD">دولار</option></select></label>
+</form><p><button class="primary" id="saveItem">إضافة المادة</button> <button type="button" id="cancelItemEdit" class="hidden">إلغاء التعديل</button> <button type="button" id="zeroStock" class="danger">إرجاع رصيد المستودع إلى صفر</button></p><p class="note">هذا الإجراء يصفر كميات جميع المواد فقط، ولا يحذف أسماء المواد أو أسعارها أو الفواتير.</p><div id="itemRows" class="tablewrap"></div>
+</section>
+<section id="invoices" class="page">
+<div class="panel editor no-print">
+<h3>إنشاء فاتورة جديدة</h3>
+<form id="invoiceForm">
+<label>نوع الفاتورة<select name="kind" id="kind"><option value="بيع">فاتورة بيع</option><option value="شراء">فاتورة شراء</option></select></label>
+<label>رقم الفاتورة (تلقائي)<input id="invoiceNo" readonly></label>
+<label>التاريخ<input name="date" type="date" required></label>
+<label>اسم الزبون / المورد<input name="party" placeholder="اكتب الاسم"></label>
+<label>العملة<select name="currency"><option value="SYP">ليرة سورية</option><option value="USD">دولار</option></select></label>
+<label>المدفوع<input name="paid" type="number" min="0" step="any" value="0"></label>
+<label>نوع الحسم<select name="discountType" id="discountType"><option value="none">بدون حسم</option><option value="amount">حسم مبلغ ثابت</option><option value="percent">حسم نسبة مئوية</option></select></label>
+<label>قيمة الحسم<input name="discountValue" id="discountValue" type="number" min="0" step="any" value="0"></label>
+<label class="full">ملاحظات<input name="notes"></label>
+</form>
+<h4>مواد الفاتورة — امسح الباركود أو اكتب الكود أو اسم المادة</h4>
+<datalist id="knownMaterials"></datalist><div id="invoiceLines"></div>
+<div class="actions"><button type="button" id="addLine">+ إضافة سطر مادة</button><button type="button" class="primary" data-scan="invoiceQuickScan">📷 مسح باركود وإضافة للفاتورة</button><input id="invoiceQuickScan" type="text" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></div><p class="note">امسح الباركود من الزر لإضافة المادة مباشرة إلى الفاتورة، أو استخدم قارئ USB/Bluetooth: ضع المؤشر في خانة كود/باركود وامسح الملصق؛ ستُجلب المادة وسعرها ووحدتها تلقائياً. يجب تسجيل الكود نفسه أولاً في بطاقة المادة.</p>
+<div class="totals"><span>الإجمالي قبل الحسم: <b id="total">0</b></span><span>الحسم: <b id="discountShown">0</b></span><span>الإجمالي بعد الحسم: <b id="netTotal">0</b></span><span>المتبقي: <b id="remaining">0</b></span></div>
+<div class="actions"><button class="primary" id="saveInvoice">حفظ الفاتورة</button><button type="button" id="clearInvoice">فاتورة جديدة</button></div>
+<p class="note">ترقيم البيع والشراء مستقل. لا يتكرر الرقم عند حذف فاتورة لأن العداد محفوظ.</p>
+</div>
+<div class="panel no-print">
+<h3>الفواتير المحفوظة</h3>
+<label class="full">بحث باسم الزبون / المورد أو رقم الفاتورة
+<input id="invoiceSearch" type="search" placeholder="اكتب الاسم أو رقم الفاتورة للبحث..." autocomplete="off">
+</label>
+<div id="invoiceRows" class="tablewrap"></div>
+</div>
+<div id="printArea" class="invoice-paper hidden"></div>
+</section>
+<section id="accounts" class="page panel">
+<h3>الديون وكشوف الحسابات</h3>
+<div class="grid"><div class="metric"><small>ديون الزبائن (تقريبي حسب الفواتير)</small><b id="customerDebt">0</b></div><div class="metric"><small>مستحقات الموردين</small><b id="supplierDebt">0</b></div><div class="metric"><small>صافي ربح الفواتير المحسوب</small><b id="profitTotal">0</b></div></div>
+<h4>تسجيل دفعة زبون أو مورد</h4>
+<form id="paymentForm"><label>نوع الحساب<select name="kind"><option value="بيع">زبون (تسديد دين)</option><option value="شراء">مورد (تسديد مستحقات)</option></select></label><label>الاسم<input name="party" required></label><label>المبلغ<input name="amount" type="number" min="0.01" step="any" required></label><label>العملة<select name="currency"><option value="SYP">ليرة سورية</option><option value="USD">دولار</option></select></label><label>التاريخ<input name="date" type="date" required></label><label>ملاحظة<input name="note"></label></form>
+<p><button class="primary" id="savePayment">حفظ الدفعة</button></p><div id="paymentRows" class="tablewrap"></div>
+<h4>كشف حساب زبون / مورد</h4><form id="statementForm"><label>الاسم<input name="party" required></label></form><p class="note">سيظهر كشف الحساب بالليرة السورية والدولار معاً، كل عملة برصيد مستقل.</p><p><button id="showStatement">عرض كشف الحساب</button> <button id="exportReport">تصدير تقرير CSV</button> <button id="printReport">طباعة التقرير / PDF</button></p><div id="statementRows" class="tablewrap"></div>
+<h4>إغلاق الصندوق اليومي</h4><form id="closeForm"><label>التاريخ<input name="date" type="date" required></label><label>ملاحظة<input name="note"></label></form><p><button class="primary" id="closeDay">حفظ إغلاق اليوم</button></p><div id="closingRows" class="tablewrap"></div>
+<h4>قفل التطبيق برقم سري</h4><form id="pinForm"><label>رقم سري جديد (4 أرقام على الأقل)<input name="pin" type="password" inputmode="numeric" minlength="4" required></label></form><p><button type="button" id="setPin">تعيين / تغيير الرقم السري</button> <button type="button" id="lockNow">قفل التطبيق الآن</button></p><p class="note">القفل محلي على هذا المتصفح؛ لا تنسَ الرقم السري.</p>
+</section>
+<div id="pinOverlay" class="hidden" style="position:fixed;inset:0;background:#10243a;z-index:10000;display:none;align-items:center;justify-content:center;padding:20px"><div style="background:white;padding:22px;border-radius:14px;width:min(100%,360px)"><h3>تطبيق عصام الكريدي مقفل</h3><input id="pinUnlock" type="password" inputmode="numeric" placeholder="أدخل الرقم السري"><button class="primary" id="unlockBtn" style="width:100%;margin-top:10px">فتح التطبيق</button><p id="pinError" class="note"></p></div></div>
+<section id="calculator" class="page panel">
+<h3>الآلة الحاسبة</h3>
+<p class="note">آلة حاسبة بسيطة للجمع والطرح والضرب والقسمة، ويمكن استخدامها أثناء تسجيل الحسابات.</p>
+<div class="calc-box" dir="ltr">
+  <input id="calcDisplay" class="calc-display" type="text" inputmode="decimal" value="0" aria-label="شاشة الآلة الحاسبة" readonly>
+  <div class="calc-keys">
+    <button type="button" data-calc="clear" class="calc-clear">C</button>
+    <button type="button" data-calc="back">⌫</button>
+    <button type="button" data-calc="op" data-value="/">÷</button>
+    <button type="button" data-calc="op" data-value="*">×</button>
+    <button type="button" data-calc="digit" data-value="7">7</button>
+    <button type="button" data-calc="digit" data-value="8">8</button>
+    <button type="button" data-calc="digit" data-value="9">9</button>
+    <button type="button" data-calc="op" data-value="-">−</button>
+    <button type="button" data-calc="digit" data-value="4">4</button>
+    <button type="button" data-calc="digit" data-value="5">5</button>
+    <button type="button" data-calc="digit" data-value="6">6</button>
+    <button type="button" data-calc="op" data-value="+">+</button>
+    <button type="button" data-calc="digit" data-value="1">1</button>
+    <button type="button" data-calc="digit" data-value="2">2</button>
+    <button type="button" data-calc="digit" data-value="3">3</button>
+    <button type="button" data-calc="equals" class="calc-equals">=</button>
+    <button type="button" data-calc="digit" data-value="0" class="calc-zero">0</button>
+    <button type="button" data-calc="dot">.</button>
+  </div>
+  <p id="calcMessage" class="note" aria-live="polite"></p>
+</div>
+</section>
+<section id="backup" class="page panel">
+<h3>النسخ الاحتياطي</h3><p>نزّل نسخة احتياطية لحفظ بياناتك أو استعد نسخة سابقة.</p>
+<button class="primary" id="downloadBackup">تنزيل نسخة احتياطية</button>
+<label style="display:block;margin-top:14px">استعادة نسخة احتياطية<input id="restoreFile" type="file" accept="application/json"></label>
+</section>
+</main>
+<div id="scannerModal" class="scanner-modal hidden" role="dialog" aria-modal="true" aria-label="تصوير الباركود">
+ <div class="scanner-card">
+  <h3>تصوير الباركود بالكاميرا</h3>
+  <p id="scannerStatus" class="note">وجّه الكاميرا نحو الباركود حتى يتم التقاطه تلقائياً.</p>
+  <video id="scannerVideo" playsinline muted></video>
+  <div class="scanner-actions"><button type="button" class="primary" id="startScanner">تشغيل الكاميرا</button><button type="button" id="closeScanner">إغلاق</button></div>
+ </div>
+</div>
+<style>
+.scan-btn{display:block;width:100%;margin-top:6px;background:#e6f3ec;color:#126b49;padding:8px}
+.scanner-modal{position:fixed;inset:0;background:#071522d9;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.scanner-modal.hidden{display:none!important}.scanner-card{background:#fff;border-radius:16px;padding:16px;width:min(100%,480px);max-height:95vh;overflow:auto}
+.scanner-card h3{margin-top:0}.scanner-card video{display:block;width:100%;max-height:55vh;min-height:180px;object-fit:cover;background:#111;border-radius:10px}
+.scanner-actions{display:flex;gap:8px;margin-top:12px}.scanner-actions button{flex:1}
+</style>
+<script>
+(()=>{
+const KEY='hisabati_data_v2';
+let db;
+try{db=JSON.parse(localStorage.getItem(KEY))||null}catch(e){db=null}
+if(!db) db={cash:[],items:[],invoices:[],seq:{بيع:1,شراء:1},exchangeRate:0};
+db.cash ||= [];db.items ||= [];db.invoices ||= [];db.payments ||= [];db.closings ||= [];db.seq ||= {بيع:1,شراء:1};db.exchangeRate=Number(db.exchangeRate)||0;
+const $=s=>document.querySelector(s), today=()=>new Date().toISOString().slice(0,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render();if(window.essamCloudSave)window.essamCloudSave(db)}
+window.essamGetLocalData=()=>JSON.parse(JSON.stringify(db));
+window.essamLoadCloudData=(data)=>{db={...db,...data};db.cash||=[];db.items||=[];db.invoices||=[];db.payments||=[];db.closings||=[];db.seq||={بيع:1,شراء:1};db.exchangeRate=Number(db.exchangeRate)||0;localStorage.setItem(KEY,JSON.stringify(db));render();};
+function nextNo(kind){return String(db.seq[kind]||1).padStart(4,'0')}
+function refreshNo(){$('#invoiceNo').value=nextNo($('#kind').value)}
+function convertCurrency(amount,from,to,rate){if(from===to)return Number(amount);if(!(rate>0))return null;return from==='USD'?Number(amount)*rate:Number(amount)/rate;}
+// ماسح باركود بالكاميرا: BarcodeDetector مع بديل ZXing للمتصفحات التي لا تدعمه
+let scanStream=null, scanTimer=null, scanTarget=null, barcodeDetector=null, zxingReader=null, zxingControls=null, scanBusy=false;
+let editingItemIndex=null;
+const scannerModal=$('#scannerModal'), scannerVideo=$('#scannerVideo'), scannerStatus=$('#scannerStatus');
+function setScannedValue(value){
+ const targetEl=scanTarget, scanned=String(value||'').trim();
+ stopCameraScan();
+ if(targetEl===document.getElementById('invoiceQuickScan')){
+  scannerModal.classList.add('hidden');scanTarget=null;
+  if(scanned)quickAddInvoiceItem(scanned);
+  return;
+ }
+ if(targetEl){targetEl.value=scanned;targetEl.dispatchEvent(new Event('input',{bubbles:true}));targetEl.dispatchEvent(new Event('change',{bubbles:true}));targetEl.focus();if(targetEl.id==='itemCode')fillItemFromBarcode(scanned);}
+ scannerStatus.textContent='تمت قراءة الباركود: '+scanned;
+}
+function quickAddInvoiceItem(code){
+ const item=db.items.find(x=>String(x.code||'').trim()===String(code).trim());
+ if(!item){alert('لم يتم العثور على مادة بهذا الباركود. تأكد من تسجيل الكود في المستودع أولاً.');return;}
+ let row=[...document.querySelectorAll('.rowline')].find(r=>(r.querySelector('.ln-code')?.value||'').trim()===String(code).trim());
+ if(row){const q=row.querySelector('.ln-qty');q.value=(Number(q.value)||0)+1;}
+ else{addLine();row=document.querySelector('#invoiceLines .rowline:last-child');row.querySelector('.ln-code').value=code;fillKnownItem(row);}
+ calc();
+ const qty=row.querySelector('.ln-qty');qty.focus();qty.select();
+}
+
+function fillItemFromBarcode(code){
+ const item=db.items.find(x=>String(x.code||'').trim()===String(code||'').trim());
+ if(item){
+  const form=$('#itemForm');
+  ['name','unit','qty','buy','sell','currency'].forEach(k=>{if(form.elements[k])form.elements[k].value=item[k]??(k==='unit'?'قطعة':k==='currency'?'SYP':0)});
+  $('#saveItem').textContent='حفظ تعديل المادة';
+  $('#cancelItemEdit').classList.remove('hidden');
+  editingItemIndex=db.items.indexOf(item);
+  alert('تم العثور على المادة: '+item.name+' — تم تعبئة الاسم والأسعار تلقائياً.');
+ }else{
+  $('#itemForm [name=name]').focus();
+  alert('الباركود جديد. أدخل اسم المادة وسعر الشراء والبيع ثم اضغط إضافة المادة.');
+ }
+}
+function startItemEdit(index){
+ const item=db.items[index];if(!item)return;
+ editingItemIndex=index;
+ const form=$('#itemForm');
+ ['code','name','unit','qty','buy','sell','currency'].forEach(k=>{if(form.elements[k])form.elements[k].value=item[k]??(k==='unit'?'قطعة':k==='currency'?'SYP':0)});
+ $('#saveItem').textContent='حفظ تعديل المادة';$('#cancelItemEdit').classList.remove('hidden');
+ document.querySelector('[data-page=items]').click();window.scrollTo({top:0,behavior:'smooth'});
+}
+function cancelItemEdit(){editingItemIndex=null;$('#itemForm').reset();$('#itemForm [name=qty]').value=0;$('#itemForm [name=buy]').value=0;$('#itemForm [name=sell]').value=0;$('#saveItem').textContent='إضافة المادة';$('#cancelItemEdit').classList.add('hidden');}
+function loadZXing(){return new Promise((resolve,reject)=>{
+ if(window.ZXing?.BrowserMultiFormatReader){resolve(window.ZXing);return;}
+ const old=document.querySelector('script[data-zxing-lib]');
+ if(old){old.addEventListener('load',()=>resolve(window.ZXing),{once:true});old.addEventListener('error',reject,{once:true});return;}
+ const script=document.createElement('script');script.src='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';script.async=true;script.dataset.zxingLib='1';
+ script.onload=()=>window.ZXing?resolve(window.ZXing):reject(new Error('تعذّر تحميل قارئ الباركود. تحقق من الإنترنت.'));
+ script.onerror=()=>reject(new Error('تعذّر تحميل قارئ الباركود. تحقق من اتصال الإنترنت.'));
+ document.head.appendChild(script);
+ });}
+async function startCameraScan(target){
+ scanTarget=target;scannerModal.classList.remove('hidden');scannerStatus.textContent='جارٍ تجهيز الكاميرا...';
+ if(!window.isSecureContext && location.hostname!=='localhost') {scannerStatus.textContent='تشغيل الكاميرا يحتاج إلى صفحة آمنة HTTPS. افتح التطبيق عبر رابط HTTPS وليس من ملف التنزيلات مباشرة.';return;}
+ if(!navigator.mediaDevices?.getUserMedia){scannerStatus.textContent='الكاميرا غير متاحة في هذا المتصفح. افتح التطبيق في Chrome واسمح بإذن الكاميرا.';return;}
+ try{
+  // نستخدم BarcodeDetector أولاً إن كان مدعوماً
+  if('BarcodeDetector' in window){
+   const formats=await BarcodeDetector.getSupportedFormats();
+   const wanted=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar','qr_code'];
+   const supported=wanted.filter(x=>formats.includes(x));
+   if(supported.length){
+    barcodeDetector=new BarcodeDetector({formats:supported});
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    scannerVideo.srcObject=scanStream;await scannerVideo.play();scannerStatus.textContent='وجّه الكاميرا إلى الباركود؛ سيُلتقط تلقائياً.';
+    scanTimer=setInterval(async()=>{if(scanBusy||!barcodeDetector||scannerVideo.readyState<2)return;scanBusy=true;try{const codes=await barcodeDetector.detect(scannerVideo);if(codes.length&&codes[0].rawValue)setScannedValue(codes[0].rawValue);}catch(e){}finally{scanBusy=false;}},250);
+    return;
+   }
+  }
+  // بديل للهواتف/المتصفحات التي لا تدعم BarcodeDetector
+  scannerStatus.textContent='جارٍ تحميل قارئ الباركود... يلزم اتصال بالإنترنت في أول تشغيل.';
+  const ZXing=await loadZXing();
+  zxingReader=new ZXing.BrowserMultiFormatReader();
+  scannerStatus.textContent='اطلب إذن الكاميرا ثم وجّهها نحو الباركود.';
+  zxingControls=await zxingReader.decodeFromVideoDevice(undefined,scannerVideo,(result,err)=>{if(result?.getText)setScannedValue(result.getText());});
+  scannerStatus.textContent='وجّه الكاميرا إلى الباركود؛ سيُلتقط تلقائياً.';
+ }catch(err){stopCameraScan();scannerStatus.textContent=(err?.name==='NotAllowedError'?'لم تسمح باستخدام الكاميرا. افتح إعدادات الموقع واسمح بالكاميرا. ':err?.name==='NotFoundError'?'لم يتم العثور على كاميرا في الجهاز. ':'')+(err?.message||'تعذّر تشغيل الكاميرا. تحقق من الإذن واتصال الإنترنت.');}
+}
+function stopCameraScan(){if(scanTimer){clearInterval(scanTimer);scanTimer=null;}barcodeDetector=null;scanBusy=false;if(zxingControls){try{zxingControls.stop();}catch(e){}zxingControls=null;}if(zxingReader){try{zxingReader.reset();}catch(e){}zxingReader=null;}if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}if(scannerVideo){scannerVideo.pause();scannerVideo.srcObject=null;}}
+function closeCameraScan(){stopCameraScan();scannerModal.classList.add('hidden');scanTarget=null;}
+$('#closeScanner').addEventListener('click',closeCameraScan);
+$('#startScanner').addEventListener('click',()=>{if(scanTarget)startCameraScan(scanTarget)});
+scannerModal.addEventListener('click',e=>{if(e.target===scannerModal)closeCameraScan()});
+document.addEventListener('click',e=>{const btn=e.target.closest('[data-scan],[data-scan-line]');if(!btn)return;let target;if(btn.hasAttribute('data-scan'))target=document.getElementById(btn.dataset.scan);else target=btn.closest('.rowline')?.querySelector('.ln-code');if(target)startCameraScan(target)});
+function fillKnownItem(row){
+ const name=row.querySelector('.ln-name').value.trim();
+ const code=(row.querySelector('.ln-code')?.value||'').trim();
+ const item=db.items.find(x=>(code && String(x.code||'').trim()===code) || (name && x.name.trim().toLowerCase()===name.toLowerCase()));
+ if(!item)return;
+ row.querySelector('.ln-name').value=item.name;
+ if(row.querySelector('.ln-code'))row.querySelector('.ln-code').value=item.code||'';
+ row.querySelector('.ln-unit').value=item.unit||'قطعة';
+ const priceField=row.querySelector('.ln-price');
+ const sourcePrice=$('#kind').value==='شراء'?Number(item.buy||0):Number(item.sell||0);
+ const targetCurrency=$('#invoiceForm [name=currency]').value;
+ const converted=convertCurrency(sourcePrice,item.currency||'SYP',targetCurrency,db.exchangeRate);
+ priceField.value=converted===null?'':converted;
+ row.dataset.itemCurrency=item.currency||'SYP';
+ row.dataset.sourcePrice=String(sourcePrice);
+ if(converted===null) alert('سعر المادة بعملة مختلفة. أدخل سعر صرف الدولار أولاً لتحويل السعر تلقائياً.');
+ calc();
+}
+function addLine(){let d=document.createElement('div');d.className='rowline';d.innerHTML='<label>كود / باركود<input class="ln-code" inputmode="numeric" autocomplete="off" placeholder="امسح الباركود"><button type="button" class="scan-btn" data-scan-line>📷 تصوير</button></label><label>اسم المادة<input class="ln-name" list="knownMaterials" placeholder="اسم المادة"></label><label>الكمية<input class="ln-qty" type="number" min="0" step="any" value="1"></label><label>الوحدة<select class="ln-unit"><option>قطعة</option><option>طرد</option></select></label><label>سعر الوحدة<input class="ln-price" type="number" min="0" step="any" value="0"></label><button type="button" class="danger remove">×</button>';$('#invoiceLines').append(d);const code=d.querySelector('.ln-code');code.addEventListener('input',()=>fillKnownItem(d));code.addEventListener('change',()=>fillKnownItem(d));code.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fillKnownItem(d);d.querySelector('.ln-qty').focus()}});d.querySelector('.ln-name').addEventListener('input',()=>fillKnownItem(d));d.querySelector('.ln-name').addEventListener('change',()=>fillKnownItem(d));d.querySelectorAll('.ln-qty,.ln-price').forEach(x=>x.addEventListener('input',calc));d.querySelector('.remove').addEventListener('click',()=>{d.remove();calc()});calc()}
+function lines(){return [...document.querySelectorAll('.rowline')].map(r=>({code:r.querySelector('.ln-code')?.value.trim()||'',name:r.querySelector('.ln-name').value.trim(),qty:+r.querySelector('.ln-qty').value,unit:r.querySelector('.ln-unit').value,price:+r.querySelector('.ln-price').value})).filter(x=>x.name&&x.qty>0)}
+function discountFor(subtotal){
+ const type=$('#discountType').value, value=Math.max(0,Number($('#discountValue').value)||0);
+ if(type==='amount') return Math.min(subtotal,value);
+ if(type==='percent') return subtotal*Math.min(100,value)/100;
+ return 0;
+}
+function calc(){
+ const subtotal=lines().reduce((s,x)=>s+x.qty*x.price,0);
+ const discount=discountFor(subtotal), net=Math.max(0,subtotal-discount);
+ const paid=Math.max(0,Number($('#invoiceForm [name=paid]').value)||0);
+ $('#total').textContent=fmt(subtotal);
+ $('#discountShown').textContent=fmt(discount);
+ $('#netTotal').textContent=fmt(net);
+ $('#remaining').textContent=fmt(Math.max(0,net-paid));
+}
+function newInvoice(){ $('#invoiceForm').reset();$('#invoiceForm [name=date]').value=today();$('#invoiceLines').innerHTML='';addLine();refreshNo();calc()}
+function saveInvoice(){
+ let f=Object.fromEntries(new FormData($('#invoiceForm'))),ls=lines();
+ let subtotal=ls.reduce((s,x)=>s+x.qty*x.price,0),discount=discountFor(subtotal);
+ let total=Math.max(0,subtotal-discount),paid=Number(f.paid)||0;
+ if(!ls.length)return alert('أضف مادة واحدة على الأقل مع الكمية والسعر');
+ if(paid<0||paid>total)return alert('يجب ألا يتجاوز المدفوع الإجمالي بعد الحسم');
+ let kind=f.kind,no=nextNo(kind);
+ const costLines=ls.map(l=>{const it=db.items.find(z=>(l.code&&String(z.code||'')===l.code)||z.name===l.name);return {...l,cost:it?Number(it.buy||0):0,itemCurrency:it?.currency||f.currency};});
+ db.invoices.push({id:Date.now(),kind,no,date:f.date,party:f.party,currency:f.currency,exchangeRate:db.exchangeRate||0,paid,subtotal,discount,discountType:f.discountType,discountValue:Number(f.discountValue)||0,total,remaining:total-paid,notes:f.notes,lines:costLines,stockApplied:true,cashApplied:paid>0});
+ // المخزون: البيع ينقص والشراء يزيد، بقدر الكمية المسجلة
+ costLines.forEach(l=>{const it=db.items.find(z=>(l.code&&String(z.code||'')===l.code)||z.name===l.name);if(it)it.qty=Math.max(0,Number(it.qty||0)+(kind==='شراء'?l.qty:-l.qty));});
+ if(paid>0)db.cash.push({type:kind==='بيع'?'in':'out',currency:f.currency,amount:paid,date:f.date,party:f.party||'',voucher:'فاتورة '+no,note:'دفعة عند حفظ الفاتورة'});
+ db.seq[kind]=(db.seq[kind]||1)+1;save();newInvoice();alert('تم حفظ الفاتورة رقم '+no)
+}
+function showInvoice(id){let x=db.invoices.find(z=>z.id===id);if(!x)return;let cur=x.currency==='USD'?'$':'ل.س';$('#printArea').classList.remove('hidden');$('#printArea').innerHTML='<div class="invoice-head"><div><h2>فاتورة '+esc(x.kind)+'</h2><p>عصام الكريدي</p></div><div><b>رقم الفاتورة: '+esc(x.no)+'</b><p>التاريخ: '+esc(x.date)+'</p></div></div><div class="invoice-meta"><div>الاسم: '+esc(x.party||'—')+'</div><div>العملة: '+esc(x.currency)+'</div>'+'</div><table><thead><tr><th>م</th><th>البيان</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+x.lines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(l.name)+'</td><td>'+fmt(l.qty)+'</td><td>'+esc(l.unit)+'</td><td>'+fmt(l.price)+'</td><td>'+fmt(l.qty*l.price)+'</td></tr>').join('')+'</tbody></table><div class="totals"><span>الإجمالي قبل الحسم: '+fmt(x.subtotal??x.total)+' '+cur+'</span><span>الحسم: '+fmt(x.discount||0)+' '+cur+'</span><span>الإجمالي بعد الحسم: '+fmt(x.total)+' '+cur+'</span><span>المدفوع: '+fmt(x.paid)+' '+cur+'</span><span>المتبقي: '+fmt(x.remaining)+' '+cur+'</span></div><p>ملاحظات: '+esc(x.notes||'—')+'</p><p class="no-print"><button class="primary" onclick="window.print()">طباعة الفاتورة</button></p>';$('#printArea').scrollIntoView({behavior:'smooth'})}
+function zeroStock(){
+ if(!db.items.length){alert('لا توجد مواد في المستودع.');return}
+ if(!confirm('هل أنت متأكد؟ سيتم تصفير كمية جميع المواد في المستودع، مع الاحتفاظ بأسمائها وأسعارها والفواتير.'))return;
+ db.items.forEach(item=>{item.qty=0});
+ save();
+ alert('تم إرجاع رصيد جميع المواد إلى صفر.');
+}
+function removeCash(index){
+ const movement=db.cash[index];
+ if(!movement)return;
+ const label=movement.type==='in'?'الوارد':movement.type==='opening'?'الرصيد الافتتاحي':'الصادر';
+ if(!confirm('هل تريد حذف حركة '+label+' بمبلغ '+fmt(movement.amount)+'؟ سيتم تحديث رصيد الصندوق تلقائياً.'))return;
+ db.cash.splice(index,1);
+ save();
+}
+function removeItem(index){
+ const item=db.items[index];
+ if(!item)return;
+ if(!confirm('هل تريد حذف المادة «'+item.name+'» من قائمة المواد؟ لن تتأثر الفواتير المحفوظة سابقاً.'))return;
+ db.items.splice(index,1);
+ save();
+}
+function removeInvoice(id){const x=db.invoices.find(z=>z.id===id);if(!x||!confirm('حذف الفاتورة؟ سيتم عكس أثر المخزون وحذف حركة الدفعة المسجلة معها إن وجدت. لن يُعاد استخدام رقمها.'))return;
+ if(x.stockApplied){(x.lines||[]).forEach(l=>{const it=db.items.find(z=>(l.code&&String(z.code||'')===l.code)||z.name===l.name);if(it)it.qty=Math.max(0,Number(it.qty||0)+(x.kind==='بيع'?Number(l.qty): -Number(l.qty)));});}
+ if(x.cashApplied)db.cash=db.cash.filter(c=>!(c.voucher==='فاتورة '+x.no&&c.party===(x.party||'')&&c.date===x.date&&Number(c.amount)===Number(x.paid)));
+ db.invoices=db.invoices.filter(z=>z.id!==id);save()}
+function render(){ if($('#exchangeRate'))$('#exchangeRate').value=db.exchangeRate||'';if($('#rateInfo'))$('#rateInfo').textContent=db.exchangeRate>0?'سعر الصرف المعتمد حالياً: 1 دولار = '+fmt(db.exchangeRate)+' ل.س. تغيير السعر يؤثر على التحويلات الجديدة وعرض المكافئ فقط، ولا يغيّر الفواتير المحفوظة.':'لم يتم تحديد سعر صرف بعد.'; $('#knownMaterials').innerHTML=db.items.map(x=>'<option value="'+esc(x.name)+'"></option>').join('');let bal=c=>db.cash.filter(x=>x.currency===c).reduce((s,x)=>s+(x.type==='out'?-1:1)*x.amount,0);$('#balanceSyp').textContent=fmt(bal('SYP'))+' ل.س';$('#balanceUsd').textContent=fmt(bal('USD'))+' $';
+$('#cashRows').innerHTML=db.cash.length
+ ? '<table><tr><th>التاريخ</th><th>الحركة</th><th>الشخص / الجهة</th><th>المبلغ</th><th>العملة</th><th>رقم السند</th><th>إجراء</th></tr>'+db.cash.map((x,i)=>({x,i})).reverse().map(({x,i})=>'<tr><td>'+esc(x.date)+'</td><td>'+(x.type==='in'?'وارد':x.type==='opening'?'رصيد افتتاحي':'صادر')+'</td><td>'+esc(x.party||'')+'</td><td>'+fmt(x.amount)+'</td><td>'+esc(x.currency)+'</td><td>'+esc(x.voucher||'')+'</td><td><button type="button" class="danger" data-cash-del="'+i+'">حذف</button></td></tr>').join('')+'</table>'
+ : 'لا توجد حركات';
+document.querySelectorAll('[data-cash-del]').forEach(b=>b.onclick=()=>removeCash(+b.dataset.cashDel));
+$('#itemRows').innerHTML='<table><tr><th>الكود / الباركود</th><th>المادة</th><th>الكمية</th><th>الوحدة</th><th>شراء ل.س</th><th>بيع / العملة الأصلية</th><th>إجراء</th></tr>'+db.items.map((x,i)=>{let b=convertCurrency(x.buy||0,x.currency||'SYP','SYP',db.exchangeRate),v=convertCurrency(x.sell||0,x.currency||'SYP','SYP',db.exchangeRate);return '<tr><td>'+esc(x.code||'—')+'</td><td>'+esc(x.name)+'</td><td>'+fmt(x.qty)+'</td><td>'+esc(x.unit)+'</td><td>'+fmt(b===null?x.buy:b)+' ل.س</td><td>'+fmt(x.sell)+' '+(x.currency==='USD'?'$':'ل.س')+(x.currency==='USD'&&db.exchangeRate>0?' <small>('+fmt(v)+' ل.س)</small>':'')+'</td><td><button type="button" data-item-edit="'+i+'">تعديل</button> <button type="button" class="danger" data-item-del="'+i+'">حذف</button></td></tr>'}).join('')+'</table>';
+document.querySelectorAll('[data-item-del]').forEach(b=>b.onclick=()=>removeItem(+b.dataset.itemDel));
+document.querySelectorAll('[data-item-edit]').forEach(b=>b.onclick=()=>startItemEdit(+b.dataset.itemEdit));
+$('#zeroStock').onclick=zeroStock;
+const q=($('#invoiceSearch')?.value||'').trim().toLocaleLowerCase();
+const matched=db.invoices.slice().reverse().filter(x=>
+ String(x.no||'').toLocaleLowerCase().includes(q) ||
+ String(x.party||'').toLocaleLowerCase().includes(q)
+);
+$('#invoiceRows').innerHTML=matched.length
+ ? '<table><tr><th>النوع</th><th>الرقم</th><th>التاريخ</th><th>الاسم</th><th>الإجمالي</th><th>إجراء</th></tr>'+matched.map(x=>'<tr><td>'+esc(x.kind)+'</td><td>'+esc(x.no)+'</td><td>'+esc(x.date)+'</td><td>'+esc(x.party)+'</td><td>'+fmt(x.total)+' '+esc(x.currency)+'</td><td><button data-show="'+x.id+'">عرض / طباعة</button> <button class="danger" data-del="'+x.id+'">حذف</button></td></tr>').join('')+'</table>'
+ : '<p class="note">لا توجد فواتير تطابق البحث.</p>';
+document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>showInvoice(+b.dataset.show));document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>removeInvoice(+b.dataset.del));}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(z=>z.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(z=>z.classList.remove('active'));$('#'+b.dataset.page).classList.add('active')}));
+$('#saveCash').onclick=()=>{let f=Object.fromEntries(new FormData($('#cashForm')));f.amount=+f.amount;if(!f.amount||f.amount<0)return alert('أدخل مبلغاً صحيحاً');db.cash.push(f);$('#cashForm').reset();$('#cashForm [name=date]').value=today();save()};
+$('#saveRate').onclick=()=>{const rate=Number($('#exchangeRate').value);if(!(rate>0))return alert('أدخل سعر صرف صحيحاً أكبر من صفر');db.exchangeRate=rate;save();alert('تم حفظ سعر الصرف اليومي.');};
+$('#invoiceForm [name=currency]').addEventListener('change',()=>document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem));
+$('#saveItem').onclick=()=>{let f=Object.fromEntries(new FormData($('#itemForm')));if(!f.name.trim())return alert('أدخل اسم المادة');f.code=String(f.code||'').trim();if(f.code&&db.items.some((x,i)=>String(x.code||'').trim()===f.code&&i!==editingItemIndex))return alert('هذا الكود مسجل لمادة أخرى.');f.qty=+f.qty;f.buy=+f.buy;f.sell=+f.sell;if(editingItemIndex!==null){db.items[editingItemIndex]={...db.items[editingItemIndex],...f};cancelItemEdit();}else{db.items.push(f);$('#itemForm').reset();}save()};
+$('#cancelItemEdit').onclick=cancelItemEdit;
+$('#itemCode').addEventListener('change',()=>{if($('#itemCode').value.trim())fillItemFromBarcode($('#itemCode').value.trim())});
+$('#invoiceSearch').addEventListener('input',render);$('#addLine').onclick=addLine;$('#saveInvoice').onclick=saveInvoice;$('#clearInvoice').onclick=newInvoice;$('#kind').onchange=()=>{refreshNo();document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem);};$('#invoiceForm [name=paid]').oninput=calc;$('#discountType').onchange=calc;$('#discountValue').oninput=calc;
+// الآلة الحاسبة
+let calcCurrent='0', calcStored=null, calcOperator=null, calcFresh=false;
+const calcDisplay=$('#calcDisplay'), calcMessage=$('#calcMessage');
+function showCalc(){calcDisplay.value=calcCurrent}
+function calculatePair(){
+  const a=Number(calcStored), b=Number(calcCurrent);
+  if(!Number.isFinite(a)||!Number.isFinite(b)) return false;
+  if(calcOperator==='+' ) calcCurrent=String(a+b);
+  else if(calcOperator==='-') calcCurrent=String(a-b);
+  else if(calcOperator==='*') calcCurrent=String(a*b);
+  else if(calcOperator==='/'){
+    if(b===0){calcMessage.textContent='لا يمكن القسمة على صفر';return false}
+    calcCurrent=String(a/b);
+  }
+  calcCurrent=String(Number(Number(calcCurrent).toPrecision(12)));
+  return true;
+}
+document.querySelectorAll('[data-calc]').forEach(btn=>btn.addEventListener('click',()=>{
+  const action=btn.dataset.calc, value=btn.dataset.value;
+  calcMessage.textContent='';
+  if(action==='clear'){calcCurrent='0';calcStored=null;calcOperator=null;calcFresh=false}
+  else if(action==='digit'){
+    if(calcFresh||calcCurrent==='0') calcCurrent=value;
+    else if(calcCurrent.length<16) calcCurrent+=value;
+    calcFresh=false;
+  } else if(action==='dot'){
+    if(calcFresh){calcCurrent='0';calcFresh=false}
+    if(!calcCurrent.includes('.')) calcCurrent+='.';
+  } else if(action==='back'){
+    calcCurrent=calcCurrent.length>1?calcCurrent.slice(0,-1):'0';
+  } else if(action==='op'){
+    if(calcOperator!==null&&!calcFresh){if(!calculatePair())return}
+    calcStored=calcCurrent;calcOperator=value;calcFresh=true;
+  } else if(action==='equals'){
+    if(calcOperator!==null&&calcStored!==null){if(!calculatePair())return;calcStored=null;calcOperator=null;calcFresh=true}
+  }
+  showCalc();
+}));
+$('#downloadBackup').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='hisabati-backup.json';a.click();URL.revokeObjectURL(u)};
+$('#restoreFile').onchange=e=>{let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let z=JSON.parse(r.result);if(!z.cash||!z.items||!z.invoices||!z.seq)throw 0;db=z;save();alert('تمت الاستعادة')}catch(err){alert('ملف النسخة غير صالح')}};r.readAsText(file)};
+// ميزات الديون وكشف الحساب والتقارير والإغلاق والقفل
+$('#paymentForm [name=date]').value=today();$('#closeForm [name=date]').value=today();
+function renderAccounts(){
+ const debts={بيع:0,شراء:0};db.invoices.forEach(x=>{debts[x.kind]=(debts[x.kind]||0)+Number(x.remaining||0)});
+ $('#customerDebt').textContent=fmt(debts.بيع)+' (حسب عملات الفواتير)';$('#supplierDebt').textContent=fmt(debts.شراء)+' (حسب عملات الفواتير)';
+ let profit=0;db.invoices.filter(x=>x.kind==='بيع').forEach(x=>(x.lines||[]).forEach(l=>{let cost=Number(l.cost||0);let rate=x.exchangeRate||db.exchangeRate||0;if((l.itemCurrency||x.currency)!==x.currency&&rate>0)cost=(l.itemCurrency==='USD'?cost*rate:cost/rate);profit+=(Number(l.price)-cost)*Number(l.qty||0)}));$('#profitTotal').textContent=fmt(profit)+' (عملة مختلطة؛ راجع تفاصيل التكلفة)';
+ $('#paymentRows').innerHTML=db.payments.length?'<table><tr><th>التاريخ</th><th>النوع</th><th>الاسم</th><th>المبلغ</th><th>العملة</th></tr>'+db.payments.slice().reverse().map(p=>'<tr><td>'+esc(p.date)+'</td><td>'+esc(p.kind==='بيع'?'دفعة زبون':'دفعة مورد')+'</td><td>'+esc(p.party)+'</td><td>'+fmt(p.amount)+'</td><td>'+esc(p.currency)+'</td></tr>').join('')+'</table>':'لا توجد دفعات مسجلة';
+ $('#closingRows').innerHTML=db.closings.length?'<table><tr><th>التاريخ</th><th>رصيد الليرة</th><th>رصيد الدولار</th><th>ملاحظة</th></tr>'+db.closings.slice().reverse().map(c=>'<tr><td>'+esc(c.date)+'</td><td>'+fmt(c.syp)+'</td><td>'+fmt(c.usd)+'</td><td>'+esc(c.note||'')+'</td></tr>').join('')+'</table>':'لا توجد إغلاقات محفوظة';
+}
+$('#savePayment').onclick=()=>{const f=Object.fromEntries(new FormData($('#paymentForm')));f.amount=Number(f.amount);if(!(f.amount>0)||!f.party.trim())return alert('أدخل الاسم والمبلغ بشكل صحيح');db.payments.push(f);db.cash.push({type:f.kind==='بيع'?'in':'out',currency:f.currency,amount:f.amount,date:f.date,party:f.party,voucher:'تسديد دين',note:f.note||''});let left=f.amount;db.invoices.filter(x=>x.kind===f.kind&&x.party.trim()===f.party.trim()&&x.currency===f.currency&&x.remaining>0).sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>{let used=Math.min(left,x.remaining);x.paid=Number(x.paid||0)+used;x.remaining-=used;left-=used});save();$('#paymentForm').reset();$('#paymentForm [name=date]').value=today();renderAccounts();alert(left>0?'تم تسجيل الدفعة. بقي مبلغ غير موزع على فواتير مستحقة.':'تم تسجيل الدفعة وتوزيعها على أقدم الفواتير المستحقة.');};
+$('#showStatement').onclick=()=>{let f=Object.fromEntries(new FormData($('#statementForm'))),party=(f.party||'').trim();if(!party)return alert('اكتب اسم الزبون أو المورد أولاً');let html='';for(const cur of ['SYP','USD']){let rows=[];db.invoices.filter(x=>(x.party||'').trim()===party&&x.currency===cur).forEach(x=>rows.push({date:x.date,type:'فاتورة '+x.kind,no:x.no,amount:x.kind==='بيع'?Number(x.total||0):-Number(x.total||0)}));db.payments.filter(x=>(x.party||'').trim()===party&&x.currency===cur).forEach(x=>rows.push({date:x.date,type:x.kind==='بيع'?'تسديد زبون':'تسديد مورد',no:'—',amount:x.kind==='بيع'?-Number(x.amount||0):Number(x.amount||0)}));rows.sort((a,b)=>a.date.localeCompare(b.date));let bal=0;const label=cur==='USD'?'الدولار ($)':'الليرة السورية (ل.س)';html+='<h4>كشف حساب '+label+'</h4>';if(rows.length){html+='<table><tr><th>التاريخ</th><th>البيان</th><th>الرقم</th><th>الحركة</th><th>الرصيد</th></tr>'+rows.map(r=>{bal+=r.amount;return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.type)+'</td><td>'+esc(r.no)+'</td><td>'+fmt(r.amount)+'</td><td>'+fmt(bal)+'</td></tr>'}).join('')+'</table><b>الرصيد النهائي: '+fmt(bal)+' '+(cur==='USD'?'$':'ل.س')+'</b>';}else{html+='<p>لا توجد حركات بهذه العملة.</p><b>الرصيد النهائي: 0 '+(cur==='USD'?'$':'ل.س')+'</b>';}}$('#statementRows').innerHTML='<h3>كشف حساب: '+esc(party)+'</h3>'+html;};
+function csvReport(){let rows=[['النوع','الرقم','التاريخ','الاسم','العملة','الإجمالي','المدفوع','المتبقي'],...db.invoices.map(x=>[x.kind,x.no,x.date,x.party,x.currency,x.total,x.paid,x.remaining])];let csv='\\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');let a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='essam-report.csv';a.click();URL.revokeObjectURL(u)}
+$('#exportReport').onclick=csvReport;$('#printReport').onclick=()=>window.print();
+$('#closeDay').onclick=()=>{let f=Object.fromEntries(new FormData($('#closeForm'))),syp=db.cash.filter(x=>x.currency==='SYP').reduce((a,x)=>a+(x.type==='out'?-x.amount:x.amount),0),usd=db.cash.filter(x=>x.currency==='USD').reduce((a,x)=>a+(x.type==='out'?-x.amount:x.amount),0);if(db.closings.some(x=>x.date===f.date))return alert('يوجد إغلاق محفوظ لهذا التاريخ');db.closings.push({date:f.date,syp,usd,note:f.note});save();renderAccounts();alert('تم حفظ إغلاق الصندوق.');};
+$('#setPin').onclick=()=>{let pin=$('#pinForm [name=pin]').value;if(!/^\d{4,}$/.test(pin))return alert('استخدم 4 أرقام على الأقل');localStorage.setItem('essam_pin',pin);$('#pinForm').reset();alert('تم تعيين الرقم السري.');};
+function lockApp(){if(!localStorage.getItem('essam_pin'))return alert('عيّن رقماً سرياً أولاً');$('#pinOverlay').style.display='flex';$('#pinOverlay').classList.remove('hidden');$('#pinUnlock').value='';}
+$('#lockNow').onclick=lockApp;$('#unlockBtn').onclick=()=>{if($('#pinUnlock').value===localStorage.getItem('essam_pin')){$('#pinOverlay').style.display='none';$('#pinOverlay').classList.add('hidden');$('#pinError').textContent=''}else $('#pinError').textContent='الرقم السري غير صحيح'};
+const originalRender=render;render=function(){originalRender();renderAccounts()};
+
+// فرض إدخال الرقم السري عند كل تشغيل للتطبيق، أو إنشاء رقم سري عند أول استخدام
+function requirePasswordOnStartup(){
+ const box=$('#pinOverlay');
+ const stored=localStorage.getItem('essam_pin');
+ box.style.display='flex'; box.classList.remove('hidden');
+ if(stored){
+   box.querySelector('h3').textContent='تطبيق عصام الكريدي مقفل';
+   $('#pinUnlock').type='password'; $('#pinUnlock').placeholder='أدخل الرقم السري';
+   $('#pinUnlock').value=''; $('#unlockBtn').textContent='فتح التطبيق';
+   $('#pinError').textContent='أدخل الرقم السري للمتابعة.';
+ }else{
+   box.querySelector('h3').textContent='إنشاء كلمة مرور للتطبيق';
+   $('#pinUnlock').type='password'; $('#pinUnlock').placeholder='أنشئ رقماً سرياً من 4 أرقام أو أكثر';
+   $('#pinUnlock').value=''; $('#unlockBtn').textContent='حفظ كلمة المرور وفتح التطبيق';
+   $('#pinError').textContent='لن تتمكن من استخدام التطبيق قبل إنشاء كلمة مرور.';
+ }
+}
+$('#unlockBtn').onclick=()=>{
+ const value=$('#pinUnlock').value;
+ const stored=localStorage.getItem('essam_pin');
+ if(!stored){
+   if(!/^\d{4,}$/.test(value)){ $('#pinError').textContent='استخدم 4 أرقام على الأقل.'; return; }
+   localStorage.setItem('essam_pin',value);
+   $('#pinOverlay').style.display='none'; $('#pinOverlay').classList.add('hidden'); $('#pinError').textContent='';
+   alert('تم إنشاء كلمة المرور. سيطلبها التطبيق عند كل تشغيل.'); return;
+ }
+ if(value===stored){ $('#pinOverlay').style.display='none'; $('#pinOverlay').classList.add('hidden'); $('#pinError').textContent=''; }
+ else $('#pinError').textContent='الرقم السري غير صحيح.';
+};
+// يطلب كلمة المرور فور فتح الصفحة
+requirePasswordOnStartup();
+
+$('#cashForm [name=date]').value=today();newInvoice();render();
+})();
+</script>
+<div id="cloudAuth" style="position:fixed;inset:0;z-index:20000;background:#10243aee;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Tahoma,Arial,sans-serif">
+ <div style="background:white;border-radius:16px;padding:20px;width:min(100%,430px);color:#172536">
+  <h2 style="margin-top:0">عصام الكريدي — الحساب السحابي</h2>
+  <p>أنشئ حساباً أو سجّل الدخول لمزامنة بياناتك بين أجهزتك.</p>
+  <label style="display:block;margin:10px 0">البريد الإلكتروني<input id="cloudEmail" type="email" autocomplete="email" style="display:block;width:100%;padding:12px;box-sizing:border-box" /></label>
+  <label style="display:block;margin:10px 0">كلمة المرور<input id="cloudPassword" type="password" autocomplete="current-password" style="display:block;width:100%;padding:12px;box-sizing:border-box" /></label>
+  <button id="cloudLogin" style="background:#16845b;color:white;margin:4px">تسجيل الدخول</button>
+  <button id="cloudRegister" style="background:#10243a;color:white;margin:4px">إنشاء حساب جديد</button>
+  <button id="cloudLogout" style="display:none;margin:4px">تسجيل الخروج</button>
+  <p id="cloudStatus" style="font-size:13px;line-height:1.7"></p>
+ </div>
+</div>
+<script>
+(()=>{
+ const cfg={apiKey:"AIzaSyAuKRkNSXqreabeMzT4i4xfEYbvCc8Vob0",authDomain:"essam-alkredi-app.firebaseapp.com",projectId:"essam-alkredi-app",storageBucket:"essam-alkredi-app.firebasestorage.app",messagingSenderId:"1020185617510",appId:"1:1020185617510:web:117229e58f1335ca2cb9a7",measurementId:"G-LYFC8LET8V"};
+ const status=document.getElementById('cloudStatus'),box=document.getElementById('cloudAuth');
+ let auth,store,currentUser=null,ready=false,writeTimer=null;
+ try{firebase.initializeApp(cfg);auth=firebase.auth();store=firebase.firestore();}catch(e){status.textContent='تعذر تهيئة Firebase: '+e.message;return;}
+ const shopRef=()=>store.collection('users').doc(currentUser.uid).collection('shops').doc('main').collection('appdata').doc('state');
+ window.essamCloudSave=(data)=>{if(!currentUser||!ready)return;clearTimeout(writeTimer);writeTimer=setTimeout(()=>shopRef().set({data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>{status.textContent='تعذر حفظ المزامنة: '+e.message}),900);};
+ async function sign(mode){const email=document.getElementById('cloudEmail').value.trim(),password=document.getElementById('cloudPassword').value;if(!email||password.length<6){status.textContent='أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.';return;}status.textContent='جارٍ الاتصال...';try{if(mode==='new')await auth.createUserWithEmailAndPassword(email,password);else await auth.signInWithEmailAndPassword(email,password);}catch(e){status.textContent='لم ينجح الدخول: '+e.message;}}
+ document.getElementById('cloudLogin').onclick=()=>sign('login');document.getElementById('cloudRegister').onclick=()=>sign('new');
+ document.getElementById('cloudLogout').onclick=()=>auth.signOut();
+ auth.onAuthStateChanged(async user=>{currentUser=user;ready=false;if(!user){box.style.display='flex';document.getElementById('cloudLogout').style.display='none';status.textContent='سجّل الدخول أو أنشئ حساباً للمتابعة.';return;}status.textContent='تم تسجيل الدخول. جارٍ تحميل بيانات هذا الحساب...';document.getElementById('cloudLogout').style.display='inline-block';try{const snap=await shopRef().get();if(snap.exists&&snap.data().data){window.essamLoadCloudData(snap.data().data);status.textContent='تم تحميل بيانات حسابك من السحابة.';}else{const local=window.essamGetLocalData();await shopRef().set({data:local,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});status.textContent='تم حفظ نسخة بيانات هذا الجهاز في حسابك السحابي لأول مرة.';}ready=true;box.style.display='none';}catch(e){status.textContent='تعذر الوصول إلى قاعدة البيانات. راجع قواعد Firestore. '+e.message;}});
+})();
+</script>
+</body></html>
