@@ -1,0 +1,13 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "عصام الكريدي",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "عصام الكريدي",
+  "start_url": "/",
+  "theme_color": "#10243a",
+  "id": "essam-alkreidi-app",
+  "description": "تطبيق عصام الكريدي للمحاسبة وإدارة الوارد والصادر والمستودعات والفواتير."
+}
