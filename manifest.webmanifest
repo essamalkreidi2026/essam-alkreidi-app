@@ -1,6 +1,6 @@
 {
   "background_color": "#ffffff",
-  "dir": "ltr",
+  "dir": "rtl",
   "display": "standalone",
   "name": "عصام الكريدي",
   "orientation": "any",
@@ -9,5 +9,17 @@
   "start_url": "/",
   "theme_color": "#10243a",
   "id": "essam-alkreidi-app",
-  "description": "تطبيق عصام الكريدي للمحاسبة وإدارة الوارد والصادر والمستودعات والفواتير."
+  "description": "تطبيق محاسبة لإدارة الوارد والصادر والمستودعات والفواتير.",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
