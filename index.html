@@ -36,9 +36,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 @media(max-width:600px){.rowline{grid-template-columns:1fr 1fr}.rowline label:first-child{grid-column:1/-1}.invoice-head{display:block}.grid{grid-template-columns:1fr 1fr}}
 @page{size:A4 portrait;margin:12mm}@media print{html,body{background:#fff!important;width:100%;margin:0;padding:0}body{direction:rtl}.no-print,header,.tabs,.page:not(#invoices){display:none!important}main{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}.page#invoices{display:block!important}.panel.editor{display:none!important}.invoice-paper{display:block!important;width:100%!important;max-width:100%!important;border:1.5px solid #263d52;border-radius:0;margin:0!important;padding:10mm!important;page-break-inside:avoid;break-inside:avoid}.invoice-head{display:flex;flex-direction:row;justify-content:space-between}.invoice-meta{grid-template-columns:1fr 1fr}.invoice-paper table{width:100%;font-size:11pt}.invoice-paper th,.invoice-paper td{padding:7px 5px}.invoice-paper .totals{gap:12px;justify-content:space-between;flex-wrap:wrap}}
 </style>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+
+
 </head>
 <body>
 <header><h1>عصام الكريدي</h1><div>المحاسبة والمبيعات والمشتريات والمستودع</div></header>
@@ -478,7 +478,8 @@ requirePasswordOnStartup();
 $('#cashForm [name=date]').value=today();newInvoice();render();
 })();
 </script>
-<div id="cloudAuth" style="position:fixed;inset:0;z-index:20000;background:#10243aee;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Tahoma,Arial,sans-serif">
+<button id="openCloud" type="button" style="position:fixed;bottom:14px;left:14px;z-index:1000;background:#16845b;color:#fff">المزامنة السحابية</button>
+<div id="cloudAuth" style="display:none;position:fixed;inset:0;z-index:20000;background:#10243aee;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Tahoma,Arial,sans-serif">
  <div style="background:white;border-radius:16px;padding:20px;width:min(100%,430px);color:#172536">
   <h2 style="margin-top:0">عصام الكريدي — الحساب السحابي</h2>
   <p>أنشئ حساباً أو سجّل الدخول لمزامنة بياناتك بين أجهزتك.</p>
@@ -487,21 +488,113 @@ $('#cashForm [name=date]').value=today();newInvoice();render();
   <button id="cloudLogin" style="background:#16845b;color:white;margin:4px">تسجيل الدخول</button>
   <button id="cloudRegister" style="background:#10243a;color:white;margin:4px">إنشاء حساب جديد</button>
   <button id="cloudLogout" style="display:none;margin:4px">تسجيل الخروج</button>
+<button id="closeCloud" type="button" style="margin:4px">إغلاق</button>
   <p id="cloudStatus" style="font-size:13px;line-height:1.7"></p>
  </div>
 </div>
 <script>
 (()=>{
- const cfg={apiKey:"AIzaSyAuKRkNSXqreabeMzT4i4xfEYbvCc8Vob0",authDomain:"essam-alkredi-app.firebaseapp.com",projectId:"essam-alkredi-app",storageBucket:"essam-alkredi-app.firebasestorage.app",messagingSenderId:"1020185617510",appId:"1:1020185617510:web:117229e58f1335ca2cb9a7",measurementId:"G-LYFC8LET8V"};
+ const cfg={apiKey:"AIzaSyAuKRkNSXqreabeMzT4i4xfEYbvCc8Vob0",authDomain:"essam-alkredi-app.firebaseapp.com",projectId:"essam-alkredi-app",storageBucket:"essam-alkreidi-app.firebasestorage.app",messagingSenderId:"1020185617510",appId:"1:1020185617510:web:117229e58f1335ca2cb9a7",measurementId:"G-LYFC8LET8V"};
  const status=document.getElementById('cloudStatus'),box=document.getElementById('cloudAuth');
- let auth,store,currentUser=null,ready=false,writeTimer=null;
- try{firebase.initializeApp(cfg);auth=firebase.auth();store=firebase.firestore();}catch(e){status.textContent='تعذر تهيئة Firebase: '+e.message;return;}
+ const openBtn=document.getElementById('openCloud');
+ let auth=null,store=null,currentUser=null,ready=false,writeTimer=null,loading=null;
+ const show=()=>{box.style.display='flex'};
+ const hide=()=>{box.style.display='none'};
+ openBtn.onclick=()=>{show();if(!navigator.onLine)status.textContent='أنت غير متصل. التطبيق يعمل محلياً، وستتم المزامنة عند عودة الإنترنت.';else if(!auth)loadFirebase();};
+ document.getElementById('closeCloud').onclick=hide;
+
+ function loadScript(src){
+   return new Promise((resolve,reject)=>{
+     const script=document.createElement('script');script.src=src;script.async=true;
+     script.onload=resolve;script.onerror=()=>reject(new Error('تعذر تحميل مكتبات الاتصال السحابي.'));
+     document.head.appendChild(script);
+   });
+ }
+ async function loadFirebase(){
+   if(auth)return true;
+   if(loading)return loading;
+   loading=(async()=>{
+     try{
+       if(!window.firebase)await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+       if(!window.firebase.auth)await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
+       if(!window.firebase.firestore)await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
+       if(!firebase.apps.length)firebase.initializeApp(cfg);
+       auth=firebase.auth();store=firebase.firestore();
+       try{await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);}catch(e){}
+       auth.onAuthStateChanged(handleAuth);
+       return true;
+     }catch(e){status.textContent='تعذر تشغيل المزامنة: '+e.message+' يمكنك متابعة استخدام التطبيق محلياً.';return false;}
+   })();
+   return loading;
+ }
  const shopRef=()=>store.collection('users').doc(currentUser.uid).collection('shops').doc('main').collection('appdata').doc('state');
- window.essamCloudSave=(data)=>{if(!currentUser||!ready)return;clearTimeout(writeTimer);writeTimer=setTimeout(()=>shopRef().set({data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>{status.textContent='تعذر حفظ المزامنة: '+e.message}),900);};
- async function sign(mode){const email=document.getElementById('cloudEmail').value.trim(),password=document.getElementById('cloudPassword').value;if(!email||password.length<6){status.textContent='أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.';return;}status.textContent='جارٍ الاتصال...';try{if(mode==='new')await auth.createUserWithEmailAndPassword(email,password);else await auth.signInWithEmailAndPassword(email,password);}catch(e){status.textContent='لم ينجح الدخول: '+e.message;}}
- document.getElementById('cloudLogin').onclick=()=>sign('login');document.getElementById('cloudRegister').onclick=()=>sign('new');
- document.getElementById('cloudLogout').onclick=()=>auth.signOut();
- auth.onAuthStateChanged(async user=>{currentUser=user;ready=false;if(!user){box.style.display='flex';document.getElementById('cloudLogout').style.display='none';status.textContent='سجّل الدخول أو أنشئ حساباً للمتابعة.';return;}status.textContent='تم تسجيل الدخول. جارٍ تحميل بيانات هذا الحساب...';document.getElementById('cloudLogout').style.display='inline-block';try{const snap=await shopRef().get();if(snap.exists&&snap.data().data){window.essamLoadCloudData(snap.data().data);status.textContent='تم تحميل بيانات حسابك من السحابة.';}else{const local=window.essamGetLocalData();await shopRef().set({data:local,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});status.textContent='تم حفظ نسخة بيانات هذا الجهاز في حسابك السحابي لأول مرة.';}ready=true;box.style.display='none';}catch(e){status.textContent='تعذر الوصول إلى قاعدة البيانات. راجع قواعد Firestore. '+e.message;}});
+ function hasLocalData(d){
+   return !!(d&&(d.items?.length||d.cash?.length||d.invoices?.length||d.payments?.length||d.closings?.length));
+ }
+ async function uploadLocal(){
+   if(!currentUser||!navigator.onLine)return false;
+   const data=window.essamGetLocalData();
+   await shopRef().set({data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+   status.textContent='تمت مزامنة بيانات هذا الجهاز مع السحابة.';
+   return true;
+ }
+ window.essamCloudSave=(data)=>{
+   if(!currentUser||!ready)return;
+   clearTimeout(writeTimer);
+   writeTimer=setTimeout(async()=>{
+     if(!navigator.onLine){status.textContent='حُفظت التغييرات على هذا الجهاز. ستتم المزامنة عند عودة الإنترنت.';return;}
+     try{await shopRef().set({data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});status.textContent='تم حفظ التغييرات سحابياً.';}
+     catch(e){status.textContent='حُفظت التغييرات محلياً، وتعذرت المزامنة حالياً.';}
+   },700);
+ };
+ async function handleAuth(user){
+   currentUser=user;ready=false;
+   document.getElementById('cloudLogout').style.display=user?'inline-block':'none';
+   if(!user){status.textContent='التطبيق يعمل محلياً. سجّل الدخول هنا فقط إذا أردت المزامنة بين الأجهزة.';return;}
+   if(!navigator.onLine){status.textContent='تم تذكر حسابك. أنت غير متصل؛ بيانات التطبيق محلية وستتم المزامنة عند الاتصال.';return;}
+   status.textContent='جارٍ فحص بيانات الحساب السحابي...';
+   try{
+     const snap=await shopRef().get();
+     const local=window.essamGetLocalData();
+     if(snap.exists&&snap.data().data){
+       const cloud=snap.data().data;
+       if(hasLocalData(local)){
+         const useCloud=confirm('توجد بيانات محفوظة على هذا الجهاز وبيانات في الحساب السحابي. اضغط موافق لتحميل بيانات السحابة واستبدال بيانات هذا الجهاز، أو إلغاء للاحتفاظ ببيانات هذا الجهاز ورفعها إلى السحابة.');
+         if(useCloud)window.essamLoadCloudData(cloud);
+         else await uploadLocal();
+       }else{
+         window.essamLoadCloudData(cloud);
+       }
+       status.textContent='اكتملت المزامنة. بياناتك متاحة محلياً أيضاً.';
+     }else{
+       await uploadLocal();
+       status.textContent='تم إنشاء النسخة السحابية الأولى من بيانات هذا الجهاز.';
+     }
+     ready=true;
+     hide();
+   }catch(e){ready=false;status.textContent='تعذر الاتصال بالسحابة حالياً. بياناتك المحلية لم تُحذف؛ حاول المزامنة لاحقاً.';}
+ }
+ async function sign(mode){
+   if(!navigator.onLine){status.textContent='يلزم الاتصال بالإنترنت لتسجيل الدخول أو إنشاء الحساب. يمكنك استخدام التطبيق محلياً الآن.';return;}
+   if(!await loadFirebase())return;
+   const email=document.getElementById('cloudEmail').value.trim(),password=document.getElementById('cloudPassword').value;
+   if(!email||password.length<6){status.textContent='أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.';return;}
+   status.textContent='جارٍ الاتصال...';
+   try{if(mode==='new')await auth.createUserWithEmailAndPassword(email,password);else await auth.signInWithEmailAndPassword(email,password);}
+   catch(e){status.textContent='لم ينجح الدخول: '+e.message;}
+ }
+ document.getElementById('cloudLogin').onclick=()=>sign('login');
+ document.getElementById('cloudRegister').onclick=()=>sign('new');
+ document.getElementById('cloudLogout').onclick=async()=>{if(auth)await auth.signOut();ready=false;status.textContent='تم تسجيل الخروج. التطبيق مستمر بالعمل محلياً.';};
+ window.addEventListener('online',async()=>{
+   status.textContent='عاد الاتصال بالإنترنت. جارٍ استئناف المزامنة...';
+   if(!auth){await loadFirebase();return;}
+   if(currentUser){try{await uploadLocal();ready=true;}catch(e){status.textContent='تعذرت المزامنة حالياً؛ بياناتك المحلية محفوظة.';}}
+ });
+ window.addEventListener('offline',()=>{status.textContent='انقطع الإنترنت. التطبيق يعمل محلياً، وستُستأنف المزامنة عند عودته.';});
+ // لا نحمّل Firebase ولا ننتظر الشبكة عند فتح التطبيق؛ نبدأ بالخلفية فقط إذا كان هناك اتصال.
+ if(navigator.onLine)loadFirebase();
+ else status.textContent='التطبيق يعمل محلياً دون إنترنت.';
 })();
 </script>
 </body></html>
