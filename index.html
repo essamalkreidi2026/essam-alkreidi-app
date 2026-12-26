@@ -83,7 +83,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 <label>سعر الشراء<input name="buy" type="number" min="0" step="any" value="0"></label>
 <label>سعر البيع<input name="sell" type="number" min="0" step="any" value="0"></label>
 <label>العملة<select name="currency"><option value="SYP">ليرة سورية</option><option value="USD">دولار</option></select></label>
-</form><p><button class="primary" id="saveItem">إضافة المادة</button> <button type="button" id="cancelItemEdit" class="hidden">إلغاء التعديل</button> <button type="button" id="zeroStock" class="danger">إرجاع رصيد المستودع إلى صفر</button></p><p class="note">هذا الإجراء يصفر كميات جميع المواد فقط، ولا يحذف أسماء المواد أو أسعارها أو الفواتير.</p><div id="itemRows" class="tablewrap"></div>
+</form><p><button class="primary" id="saveItem">إضافة المادة</button> <button type="button" id="cancelItemEdit" class="hidden">إلغاء التعديل</button> <button type="button" id="zeroStock" class="danger">إرجاع رصيد المستودع إلى صفر</button></p><p class="note">هذا الإجراء يصفر كميات جميع المواد فقط، ولا يحذف أسماء المواد أو أسعارها أو الفواتير.</p><label class="full">🔎 البحث عن مادة بالاسم أو الكود أو الباركود<input id="itemSearch" type="search" placeholder="اكتب اسم المادة أو الكود للبحث..." autocomplete="off"></label><div id="itemRows" class="tablewrap"></div>
 </section>
 <section id="invoices" class="page">
 <div class="panel editor no-print">
@@ -326,8 +326,28 @@ function saveInvoice(){
  let kind=f.kind,no=nextNo(kind);
  const costLines=ls.map(l=>{const it=db.items.find(z=>(l.code&&String(z.code||'')===l.code)||z.name===l.name);return {...l,cost:it?Number(it.buy||0):0,itemCurrency:it?.currency||f.currency};});
  db.invoices.push({id:Date.now(),kind,no,date:f.date,party:f.party,currency:f.currency,exchangeRate:db.exchangeRate||0,paid,subtotal,discount,discountType:f.discountType,discountValue:Number(f.discountValue)||0,total,remaining:total-paid,notes:f.notes,lines:costLines,stockApplied:true,cashApplied:paid>0});
- // المخزون: البيع ينقص والشراء يزيد، بقدر الكمية المسجلة
- costLines.forEach(l=>{const it=db.items.find(z=>(l.code&&String(z.code||'')===l.code)||z.name===l.name);if(it)it.qty=Math.max(0,Number(it.qty||0)+(kind==='شراء'?l.qty:-l.qty));});
+ // تحديث المستودع وبطاقات المواد عند حفظ الفاتورة
+ costLines.forEach(l=>{
+  let it=db.items.find(z=>(l.code&&String(z.code||'').trim()===l.code)||z.name.trim().toLowerCase()===l.name.trim().toLowerCase());
+  if(kind==='شراء'){
+   if(!it){
+    const itemCurrency=f.currency||'SYP';
+    db.items.push({name:l.name.trim(),code:String(l.code||'').trim(),qty:Number(l.qty)||0,unit:l.unit||'قطعة',buy:Number(l.price)||0,sell:Number(l.price)||0,currency:itemCurrency});
+   }else{
+    const itemCurrency=it.currency||'SYP';
+    const purchasePrice=convertCurrency(Number(l.price)||0,f.currency||'SYP',itemCurrency,db.exchangeRate);
+    it.qty=Number(it.qty||0)+(Number(l.qty)||0);
+    if(purchasePrice!==null){
+     it.buy=purchasePrice;
+     it.sell=purchasePrice;
+    }
+    if(l.code&&!it.code)it.code=String(l.code).trim();
+    it.unit=l.unit||it.unit||'قطعة';
+   }
+  }else if(it){
+   it.qty=Math.max(0,Number(it.qty||0)-(Number(l.qty)||0));
+  }
+ });
  if(paid>0)db.cash.push({type:kind==='بيع'?'in':'out',currency:f.currency,amount:paid,date:f.date,party:f.party||'',voucher:'فاتورة '+no,note:'دفعة عند حفظ الفاتورة'});
  db.seq[kind]=(db.seq[kind]||1)+1;save();newInvoice();alert('تم حفظ الفاتورة رقم '+no)
 }
@@ -363,7 +383,14 @@ $('#cashRows').innerHTML=db.cash.length
  ? '<table><tr><th>التاريخ</th><th>الحركة</th><th>الشخص / الجهة</th><th>المبلغ</th><th>العملة</th><th>رقم السند</th><th>إجراء</th></tr>'+db.cash.map((x,i)=>({x,i})).reverse().map(({x,i})=>'<tr><td>'+esc(x.date)+'</td><td>'+(x.type==='in'?'وارد':x.type==='opening'?'رصيد افتتاحي':'صادر')+'</td><td>'+esc(x.party||'')+'</td><td>'+fmt(x.amount)+'</td><td>'+esc(x.currency)+'</td><td>'+esc(x.voucher||'')+'</td><td><button type="button" class="danger" data-cash-del="'+i+'">حذف</button></td></tr>').join('')+'</table>'
  : 'لا توجد حركات';
 document.querySelectorAll('[data-cash-del]').forEach(b=>b.onclick=()=>removeCash(+b.dataset.cashDel));
-$('#itemRows').innerHTML='<table><tr><th>الكود / الباركود</th><th>المادة</th><th>الكمية</th><th>الوحدة</th><th>شراء ل.س</th><th>بيع / العملة الأصلية</th><th>إجراء</th></tr>'+db.items.map((x,i)=>{let b=convertCurrency(x.buy||0,x.currency||'SYP','SYP',db.exchangeRate),v=convertCurrency(x.sell||0,x.currency||'SYP','SYP',db.exchangeRate);return '<tr><td>'+esc(x.code||'—')+'</td><td>'+esc(x.name)+'</td><td>'+fmt(x.qty)+'</td><td>'+esc(x.unit)+'</td><td>'+fmt(b===null?x.buy:b)+' ل.س</td><td>'+fmt(x.sell)+' '+(x.currency==='USD'?'$':'ل.س')+(x.currency==='USD'&&db.exchangeRate>0?' <small>('+fmt(v)+' ل.س)</small>':'')+'</td><td><button type="button" data-item-edit="'+i+'">تعديل</button> <button type="button" class="danger" data-item-del="'+i+'">حذف</button></td></tr>'}).join('')+'</table>';
+const itemQuery=($('#itemSearch')?.value||'').trim().toLocaleLowerCase();
+const visibleItems=db.items.map((x,i)=>({x,i})).filter(({x})=>
+ String(x.name||'').toLocaleLowerCase().includes(itemQuery) ||
+ String(x.code||'').toLocaleLowerCase().includes(itemQuery)
+);
+$('#itemRows').innerHTML=visibleItems.length
+ ? '<table><tr><th>الكود / الباركود</th><th>المادة</th><th>الكمية</th><th>الوحدة</th><th>شراء ل.س</th><th>بيع / العملة الأصلية</th><th>إجراء</th></tr>'+visibleItems.map(({x,i})=>{let b=convertCurrency(x.buy||0,x.currency||'SYP','SYP',db.exchangeRate),v=convertCurrency(x.sell||0,x.currency||'SYP','SYP',db.exchangeRate);return '<tr><td>'+esc(x.code||'—')+'</td><td>'+esc(x.name)+'</td><td>'+fmt(x.qty)+'</td><td>'+esc(x.unit)+'</td><td>'+fmt(b===null?x.buy:b)+' ل.س</td><td>'+fmt(x.sell)+' '+(x.currency==='USD'?'$':'ل.س')+(x.currency==='USD'&&db.exchangeRate>0?' <small>('+fmt(v)+' ل.س)</small>':'')+'</td><td><button type="button" data-item-edit="'+i+'">تعديل</button> <button type="button" class="danger" data-item-del="'+i+'">حذف</button></td></tr>'}).join('')+'</table>'
+ : '<p class="note">لا توجد مواد تطابق البحث.</p>';
 document.querySelectorAll('[data-item-del]').forEach(b=>b.onclick=()=>removeItem(+b.dataset.itemDel));
 document.querySelectorAll('[data-item-edit]').forEach(b=>b.onclick=()=>startItemEdit(+b.dataset.itemEdit));
 $('#zeroStock').onclick=zeroStock;
@@ -383,7 +410,7 @@ $('#invoiceForm [name=currency]').addEventListener('change',()=>document.querySe
 $('#saveItem').onclick=()=>{let f=Object.fromEntries(new FormData($('#itemForm')));if(!f.name.trim())return alert('أدخل اسم المادة');f.code=String(f.code||'').trim();if(f.code&&db.items.some((x,i)=>String(x.code||'').trim()===f.code&&i!==editingItemIndex))return alert('هذا الكود مسجل لمادة أخرى.');f.qty=+f.qty;f.buy=+f.buy;f.sell=+f.sell;if(editingItemIndex!==null){db.items[editingItemIndex]={...db.items[editingItemIndex],...f};cancelItemEdit();}else{db.items.push(f);$('#itemForm').reset();}save()};
 $('#cancelItemEdit').onclick=cancelItemEdit;
 $('#itemCode').addEventListener('change',()=>{if($('#itemCode').value.trim())fillItemFromBarcode($('#itemCode').value.trim())});
-$('#invoiceSearch').addEventListener('input',render);$('#addLine').onclick=addLine;$('#saveInvoice').onclick=saveInvoice;$('#clearInvoice').onclick=newInvoice;$('#kind').onchange=()=>{refreshNo();document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem);};$('#invoiceForm [name=paid]').oninput=calc;$('#discountType').onchange=calc;$('#discountValue').oninput=calc;
+$('#invoiceSearch').addEventListener('input',render);$('#itemSearch').addEventListener('input',render);$('#addLine').onclick=addLine;$('#saveInvoice').onclick=saveInvoice;$('#clearInvoice').onclick=newInvoice;$('#kind').onchange=()=>{refreshNo();document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem);};$('#invoiceForm [name=paid]').oninput=calc;$('#discountType').onchange=calc;$('#discountValue').oninput=calc;
 // الآلة الحاسبة
 let calcCurrent='0', calcStored=null, calcOperator=null, calcFresh=false;
 const calcDisplay=$('#calcDisplay'), calcMessage=$('#calcMessage');
