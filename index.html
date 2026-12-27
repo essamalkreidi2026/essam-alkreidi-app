@@ -624,4 +624,15 @@ $('#cashForm [name=date]').value=today();newInvoice();render();
  else status.textContent='التطبيق يعمل محلياً دون إنترنت.';
 })();
 </script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (error) {
+      console.warn('تعذر تفعيل العمل دون إنترنت:', error);
+    });
+  });
+}
+</script>
+
 </body></html>
