@@ -555,51 +555,67 @@ $('#cashForm [name=date]').value=today();newInvoice();render();
    return loading;
  }
  const shopRef=()=>store.collection('users').doc(currentUser.uid).collection('shops').doc('main').collection('appdata').doc('state');
- function hasLocalData(d){
-   return !!(d&&(d.items?.length||d.cash?.length||d.invoices?.length||d.payments?.length||d.closings?.length));
+ let cloudBaseline=null, syncBlocked=false;
+ const fingerprint=data=>JSON.stringify(data||{});
+ function hasLocalData(d){return !!(d&&(d.items?.length||d.cash?.length||d.invoices?.length||d.payments?.length||d.closings?.length));}
+ async function writeIfUnchanged(data, allowCreate=false){
+   if(!currentUser||!navigator.onLine)return false;
+   const ref=shopRef(), expected=cloudBaseline;
+   await store.runTransaction(async tx=>{
+     const snap=await tx.get(ref);
+     if(snap.exists){
+       const remote=snap.data().data||{};
+       if(expected===null || fingerprint(remote)!==expected) throw new Error('SYNC_CONFLICT');
+     }else if(!allowCreate || expected!==null){throw new Error('SYNC_CONFLICT');}
+     tx.set(ref,{data:data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+   });
+   cloudBaseline=fingerprint(data); syncBlocked=false; return true;
  }
- async function uploadLocal(){
+ async function uploadLocal(allowCreate=false){
    if(!currentUser||!navigator.onLine)return false;
    const data=window.essamGetLocalData();
-   await shopRef().set({data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
-   status.textContent='تمت مزامنة بيانات هذا الجهاز مع السحابة.';
-   return true;
+   try{await writeIfUnchanged(data,allowCreate);status.textContent='تم حفظ التغييرات سحابياً بأمان.';return true;}
+   catch(e){syncBlocked=true;status.textContent='توقفت المزامنة لحماية البيانات: توجد تغييرات أحدث على السحابة أو تعارض بين الأجهزة. لم يتم استبدال أي بيانات.';return false;}
  }
  window.essamCloudSave=(data)=>{
-   if(!currentUser||!ready)return;
+   if(!currentUser||!ready||syncBlocked)return;
    clearTimeout(writeTimer);
    writeTimer=setTimeout(async()=>{
-     if(!navigator.onLine){status.textContent='حُفظت التغييرات على هذا الجهاز. ستتم المزامنة عند عودة الإنترنت.';return;}
-     try{await shopRef().set({data,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});status.textContent='تم حفظ التغييرات سحابياً.';}
-     catch(e){status.textContent='حُفظت التغييرات محلياً، وتعذرت المزامنة حالياً.';}
+     if(!navigator.onLine){status.textContent='حُفظت التغييرات على هذا الجهاز. ستُفحص السحابة عند عودة الإنترنت.';return;}
+     const ok=await uploadLocal(false);
+     if(!ok)status.textContent='حُفظت التغييرات محلياً. أوقفت المزامنة لتجنب فقدان بيانات جهاز آخر.';
    },700);
  };
  async function handleAuth(user){
-   currentUser=user;ready=false;
+   currentUser=user;ready=false;cloudBaseline=null;syncBlocked=false;
    document.getElementById('cloudLogout').style.display=user?'inline-block':'none';
    if(!user){status.textContent='التطبيق يعمل محلياً. سجّل الدخول هنا فقط إذا أردت المزامنة بين الأجهزة.';return;}
-   if(!navigator.onLine){status.textContent='تم تذكر حسابك. أنت غير متصل؛ بيانات التطبيق محلية وستتم المزامنة عند الاتصال.';return;}
+   if(!navigator.onLine){status.textContent='أنت غير متصل؛ بيانات التطبيق محلية وستُفحص السحابة عند الاتصال.';return;}
    status.textContent='جارٍ فحص بيانات الحساب السحابي...';
    try{
      const snap=await shopRef().get();
      const local=window.essamGetLocalData();
      if(snap.exists&&snap.data().data){
        const cloud=snap.data().data;
-       if(hasLocalData(local)){
-         const useCloud=confirm('توجد بيانات محفوظة على هذا الجهاز وبيانات في الحساب السحابي. اضغط موافق لتحميل بيانات السحابة واستبدال بيانات هذا الجهاز، أو إلغاء للاحتفاظ ببيانات هذا الجهاز ورفعها إلى السحابة.');
-         if(useCloud)window.essamLoadCloudData(cloud);
-         else await uploadLocal();
+       if(!hasLocalData(local)){
+         window.essamLoadCloudData(cloud); cloudBaseline=fingerprint(cloud); ready=true;
+         status.textContent='تم تحميل بيانات السحابة إلى هذا الجهاز.';
+       }else if(fingerprint(local)===fingerprint(cloud)){
+         cloudBaseline=fingerprint(cloud); ready=true; status.textContent='بيانات الجهاز مطابقة للسحابة. المزامنة جاهزة.';
        }else{
-         window.essamLoadCloudData(cloud);
+         cloudBaseline=fingerprint(cloud); syncBlocked=true; ready=true;
+         status.textContent='يوجد اختلاف بين بيانات هذا الجهاز والسحابة. لم أستبدل أياً منهما؛ أوقفت المزامنة لحماية بياناتك.';
        }
-       status.textContent='اكتملت المزامنة. بياناتك متاحة محلياً أيضاً.';
      }else{
-       await uploadLocal();
-       status.textContent='تم إنشاء النسخة السحابية الأولى من بيانات هذا الجهاز.';
+       if(hasLocalData(local)){
+         cloudBaseline=null;
+         const created=await uploadLocal(true);
+         ready=created;
+         if(!created)syncBlocked=true;
+       }else{cloudBaseline=fingerprint({});ready=true;status.textContent='الحساب السحابي جاهز؛ لا توجد بيانات سابقة.';}
      }
-     ready=true;
      hide();
-   }catch(e){ready=false;status.textContent='تعذر الاتصال بالسحابة حالياً. بياناتك المحلية لم تُحذف؛ حاول المزامنة لاحقاً.';}
+   }catch(e){ready=false;syncBlocked=true;status.textContent='تعذر فحص السحابة. بياناتك المحلية محفوظة ولم يتم رفعها أو استبدالها.';}
  }
  async function sign(mode){
    if(!navigator.onLine){status.textContent='يلزم الاتصال بالإنترنت لتسجيل الدخول أو إنشاء الحساب. يمكنك استخدام التطبيق محلياً الآن.';return;}
@@ -612,13 +628,13 @@ $('#cashForm [name=date]').value=today();newInvoice();render();
  }
  document.getElementById('cloudLogin').onclick=()=>sign('login');
  document.getElementById('cloudRegister').onclick=()=>sign('new');
- document.getElementById('cloudLogout').onclick=async()=>{if(auth)await auth.signOut();ready=false;status.textContent='تم تسجيل الخروج. التطبيق مستمر بالعمل محلياً.';};
+ document.getElementById('cloudLogout').onclick=async()=>{if(auth)await auth.signOut();ready=false;syncBlocked=false;cloudBaseline=null;status.textContent='تم تسجيل الخروج. التطبيق مستمر بالعمل محلياً.';};
  window.addEventListener('online',async()=>{
-   status.textContent='عاد الاتصال بالإنترنت. جارٍ استئناف المزامنة...';
+   status.textContent='عاد الاتصال بالإنترنت. جارٍ فحص السحابة دون استبدال البيانات...';
    if(!auth){await loadFirebase();return;}
-   if(currentUser){try{await uploadLocal();ready=true;}catch(e){status.textContent='تعذرت المزامنة حالياً؛ بياناتك المحلية محفوظة.';}}
+   if(currentUser){ready=false;await handleAuth(currentUser);}
  });
- window.addEventListener('offline',()=>{status.textContent='انقطع الإنترنت. التطبيق يعمل محلياً، وستُستأنف المزامنة عند عودته.';});
+ window.addEventListener('offline',()=>{status.textContent='انقطع الإنترنت. التطبيق يعمل محلياً؛ ستُفحص السحابة عند عودة الاتصال.';});
  // لا نحمّل Firebase ولا ننتظر الشبكة عند فتح التطبيق؛ نبدأ بالخلفية فقط إذا كان هناك اتصال.
  if(navigator.onLine)loadFirebase();
  else status.textContent='التطبيق يعمل محلياً دون إنترنت.';
