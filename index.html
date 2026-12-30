@@ -517,6 +517,7 @@ $('#unlockBtn').onclick=()=>{
 requirePasswordOnStartup();
 
 $('#cashForm [name=date]').value=today();newInvoice();render();
+window.essamRender=render;
 })();
 </script>
 <button id="openCloud" type="button" style="position:fixed;bottom:14px;left:14px;z-index:1000;background:#16845b;color:#fff">المزامنة السحابية</button>
@@ -574,8 +575,14 @@ $('#cashForm [name=date]').value=today();newInvoice();render();
  const KEY='hisabati_data_v2';
  function cloneData(x){return JSON.parse(JSON.stringify(x||{}));}
  function recordKey(kind,x){
-   // يجب أن يطابق مفتاح الحذف المستخدم في save() حرفياً، وإلا تعود السجلات المحذوفة من السحابة.
-   return syncRecordKey(kind,x);
+   if(!x||typeof x!=='object')return JSON.stringify(x);
+   if(x.id!==undefined&&x.id!==null)return 'id:'+String(x.id);
+   if(kind==='items'){
+     const code=String(x.code||'').trim().toLowerCase();
+     return code?'code:'+code:'name:'+String(x.name||'').trim().toLowerCase();
+   }
+   if(kind==='invoices')return 'invoice:'+String(x.no||x.number||'')+':'+String(x.date||'');
+   return 'record:'+JSON.stringify(x);
  }
  function mergeRecords(kind,local,cloud){
    const map=new Map();
@@ -598,7 +605,7 @@ $('#cashForm [name=date]').value=today();newInvoice();render();
    return out;
  }
  function persistMerged(data){
-   db=data;localStorage.setItem(KEY,JSON.stringify(db));render();
+   db=data;localStorage.setItem(KEY,JSON.stringify(db));if(window.essamRender)window.essamRender();
  }
  async function pushLatest(){
    if(!currentUser||!ready||!navigator.onLine||syncBusy)return;
@@ -615,29 +622,21 @@ $('#cashForm [name=date]').value=today();newInvoice();render();
      status.textContent='المزامنة التلقائية تعمل وتم إرسال التغييرات.';
    }catch(e){
      status.textContent='تعذر الاتصال بالسحابة ('+(e.code||'خطأ')+'): '+(e.message||'تحقق من الإنترنت وصلاحية Firestore')+'. بقيت بياناتك محفوظة.';
-   }finally{
-     syncBusy=false;
-     if(syncAgain){syncAgain=false;queueSync();}
-   }
+   }finally{syncBusy=false;}
  }
- let syncAgain=false;
- function queueSync(){
-   if(syncBusy){syncAgain=true;return;}
-   clearTimeout(syncTimer);syncTimer=setTimeout(pushLatest,800);
- }
+ function queueSync(){clearTimeout(syncTimer);syncTimer=setTimeout(pushLatest,800);}
  function listenCloud(){
    if(cloudUnsub){cloudUnsub();cloudUnsub=null;}
    if(!currentUser||!navigator.onLine)return;
    cloudUnsub=shopRef().onSnapshot(snap=>{
      if(!snap.exists)return;
      const cloud=snap.data().data||{};
-     const localNow=window.essamGetLocalData();
-     const merged=mergeAll(localNow,cloud);
-     if(JSON.stringify(merged)!==JSON.stringify(localNow)){
+     const merged=mergeAll(window.essamGetLocalData(),cloud);
+     if(JSON.stringify(merged)!==JSON.stringify(db)){
        persistMerged(merged);
        queueSync();
      }
-   },err=>{status.textContent='تعذر استقبال تحديثات السحابة ('+(err.code||'خطأ')+'): '+(err.message||'تحقق من صلاحيات Firestore')+'. بيانات الجهاز محفوظة.';});
+   },()=>{status.textContent='تعذر استقبال تحديثات السحابة حالياً؛ بيانات الجهاز محفوظة.';});
  }
  window.essamCloudSave=()=>{if(currentUser&&ready)queueSync();};
  async function handleAuth(user){
