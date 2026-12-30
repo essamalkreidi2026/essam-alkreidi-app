@@ -185,7 +185,21 @@ db.cash ||= [];db.items ||= [];db.invoices ||= [];db.payments ||= [];db.closings
 const $=s=>document.querySelector(s), today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
-function save(){localStorage.setItem(KEY,JSON.stringify(db));render();if(window.essamCloudSave)window.essamCloudSave(db)}
+function syncRecordKey(kind,x){
+ if(!x||typeof x!=='object')return JSON.stringify(x);
+ if(kind==='items'){const c=String(x.code||'').trim().toLowerCase();return c?'code:'+c:'name:'+String(x.name||'').trim().toLowerCase()}
+ if(x.id!==undefined&&x.id!==null)return 'id:'+String(x.id);
+ return 'json:'+JSON.stringify(x);
+}
+function save(){
+ let old={};try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+ db.__deleted=Array.isArray(db.__deleted)?db.__deleted:[];
+ ['items','invoices','cash','payments','closings'].forEach(k=>{
+   const now=new Set((db[k]||[]).map(x=>k+':'+syncRecordKey(k,x)));
+   (old[k]||[]).forEach(x=>{const key=k+':'+syncRecordKey(k,x);if(!now.has(key)&&!db.__deleted.includes(key))db.__deleted.push(key)});
+ });
+ localStorage.setItem(KEY,JSON.stringify(db));render();if(window.essamCloudSave)window.essamCloudSave(db)
+}
 window.essamGetLocalData=()=>JSON.parse(JSON.stringify(db));
 window.essamLoadCloudData=(data)=>{db={...db,...data};db.cash||=[];db.items||=[];db.invoices||=[];db.payments||=[];db.closings||=[];db.seq||={بيع:1,شراء:1};db.exchangeRate=Number(db.exchangeRate)||0;localStorage.setItem(KEY,JSON.stringify(db));render();};
 function nextNo(kind){return String(db.seq[kind]||1).padStart(4,'0')}
@@ -407,7 +421,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
 $('#saveCash').onclick=()=>{let f=Object.fromEntries(new FormData($('#cashForm')));f.amount=+f.amount;if(!f.amount||f.amount<0)return alert('أدخل مبلغاً صحيحاً');db.cash.push(f);$('#cashForm').reset();$('#cashForm [name=date]').value=today();save()};
 $('#saveRate').onclick=()=>{const rate=Number($('#exchangeRate').value);if(!(rate>0))return alert('أدخل سعر صرف صحيحاً أكبر من صفر');db.exchangeRate=rate;save();alert('تم حفظ سعر الصرف اليومي.');};
 $('#invoiceForm [name=currency]').addEventListener('change',()=>document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem));
-$('#saveItem').onclick=()=>{let f=Object.fromEntries(new FormData($('#itemForm')));if(!f.name.trim())return alert('أدخل اسم المادة');f.code=String(f.code||'').trim();if(f.code&&db.items.some((x,i)=>String(x.code||'').trim()===f.code&&i!==editingItemIndex))return alert('هذا الكود مسجل لمادة أخرى.');f.qty=+f.qty;f.buy=+f.buy;f.sell=+f.sell;f._syncKey=f.code?'code:'+f.code.toLowerCase():'name:'+f.name.trim().toLowerCase();if(editingItemIndex!==null){db.items[editingItemIndex]={...db.items[editingItemIndex],...f};cancelItemEdit();}else{db.items.push(f);$('#itemForm').reset();}save()};
+$('#saveItem').onclick=()=>{let f=Object.fromEntries(new FormData($('#itemForm')));if(!f.name.trim())return alert('أدخل اسم المادة');f.code=String(f.code||'').trim();if(f.code&&db.items.some((x,i)=>String(x.code||'').trim()===f.code&&i!==editingItemIndex))return alert('هذا الكود مسجل لمادة أخرى.');f.qty=+f.qty;f.buy=+f.buy;f.sell=+f.sell;if(editingItemIndex!==null){db.items[editingItemIndex]={...db.items[editingItemIndex],...f};cancelItemEdit();}else{db.items.push(f);$('#itemForm').reset();}save()};
 $('#cancelItemEdit').onclick=cancelItemEdit;
 $('#itemCode').addEventListener('change',()=>{if($('#itemCode').value.trim())fillItemFromBarcode($('#itemCode').value.trim())});
 $('#invoiceSearch').addEventListener('input',render);$('#itemSearch').addEventListener('input',render);$('#addLine').onclick=addLine;$('#saveInvoice').onclick=saveInvoice;$('#clearInvoice').onclick=newInvoice;$('#kind').onchange=()=>{refreshNo();document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem);};$('#invoiceForm [name=paid]').oninput=calc;$('#discountType').onchange=calc;$('#discountValue').oninput=calc;
@@ -554,74 +568,100 @@ $('#cashForm [name=date]').value=today();newInvoice();render();
    })();
    return loading;
  }
+
  const shopRef=()=>store.collection('users').doc(currentUser.uid).collection('shops').doc('main').collection('appdata').doc('state');
- let syncBusy=false, syncTimer=null, cloudUnsub=null;
+ let cloudUnsub=null, syncBusy=false, syncTimer=null;
  const KEY='hisabati_data_v2';
- const clone=x=>JSON.parse(JSON.stringify(x||{}));
- function rowKey(kind,x){
+ function cloneData(x){return JSON.parse(JSON.stringify(x||{}));}
+ function recordKey(kind,x){
    if(!x||typeof x!=='object')return JSON.stringify(x);
-   if(kind==='items') return String(x._syncKey||((String(x.code||'').trim())?('code:'+String(x.code).trim().toLowerCase()):'name:'+String(x.name||'').trim().toLowerCase()));
    if(x.id!==undefined&&x.id!==null)return 'id:'+String(x.id);
-   if(kind==='invoices')return 'invoice:'+String(x.kind||'')+':'+String(x.no||'')+':'+String(x.date||'');
-   return 'json:'+JSON.stringify(x);
+   if(kind==='items'){
+     const code=String(x.code||'').trim().toLowerCase();
+     return code?'code:'+code:'name:'+String(x.name||'').trim().toLowerCase();
+   }
+   if(kind==='invoices')return 'invoice:'+String(x.no||x.number||'')+':'+String(x.date||'');
+   return 'record:'+JSON.stringify(x);
  }
- function mergeRows(kind,a,b){
-   const m=new Map();
-   (a||[]).forEach(x=>m.set(rowKey(kind,x),x));
-   (b||[]).forEach(x=>{const k=rowKey(kind,x);if(!m.has(k))m.set(k,x);});
-   return [...m.values()];
+ function mergeRecords(kind,local,cloud){
+   const map=new Map();
+   (cloud||[]).forEach(x=>map.set(recordKey(kind,x),x));
+   (local||[]).forEach(x=>{const k=recordKey(kind,x);if(!map.has(k))map.set(k,x);});
+   return Array.from(map.values());
  }
- function mergeData(local,remote){
-   const out={...clone(remote),...clone(local)};
-   for(const k of ['items','invoices','cash','payments','closings']) out[k]=mergeRows(k,local?.[k]||[],remote?.[k]||[]);
-   out.seq={...(remote?.seq||{}),...(local?.seq||{})};
-   out.exchangeRate=Number(local?.exchangeRate||remote?.exchangeRate||0);
+ function mergeAll(local,cloud){
+   local=cloneData(local);cloud=cloneData(cloud);
+   const deleted=[...new Set([...(cloud.__deleted||[]),...(local.__deleted||[])])];
+   const out={...cloud,...local,__deleted:deleted};
+   ['items','invoices','cash','payments','closings'].forEach(k=>{
+     const map=new Map();
+     (cloud[k]||[]).forEach(x=>map.set(k+':'+recordKey(k,x),x));
+     (local[k]||[]).forEach(x=>map.set(k+':'+recordKey(k,x),x));
+     out[k]=Array.from(map.entries()).filter(([key])=>!deleted.includes(key)).map(([,value])=>value);
+   });
+   out.seq={...(cloud.seq||{}),...(local.seq||{})};
+   if(!local.exchangeRate)out.exchangeRate=cloud.exchangeRate||0;
    return out;
  }
- async function pushMerged(){
-   if(!currentUser||!navigator.onLine||!ready||syncBusy)return;
+ function persistMerged(data){
+   db=data;localStorage.setItem(KEY,JSON.stringify(db));render();
+ }
+ async function pushLatest(){
+   if(!currentUser||!ready||!navigator.onLine||syncBusy)return;
    syncBusy=true;
    try{
      const ref=shopRef();
      await store.runTransaction(async tx=>{
-       const snap=await tx.get(ref), remote=snap.exists?(snap.data().data||{}):{};
-       const merged=mergeData(window.essamGetLocalData(),remote);
+       const snap=await tx.get(ref);
+       const cloud=snap.exists?(snap.data().data||{}):{};
+       const merged=mergeAll(window.essamGetLocalData(),cloud);
        tx.set(ref,{data:merged,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
-       db=merged;localStorage.setItem(KEY,JSON.stringify(db));render();
+       persistMerged(merged);
      });
-     status.textContent='تم تحديث بيانات الحساب تلقائياً.';
-   }catch(e){status.textContent='تعذر إرسال التغييرات الآن؛ بقيت بياناتك محفوظة على الجهاز وستتم إعادة المحاولة عند عودة الاتصال.';}
-   finally{syncBusy=false;}
+     status.textContent='المزامنة التلقائية تعمل وتم إرسال التغييرات.';
+   }catch(e){
+     status.textContent='تعذر الاتصال بالسحابة ('+(e.code||'خطأ')+'): '+(e.message||'تحقق من الإنترنت وصلاحية Firestore')+'. بقيت بياناتك محفوظة.';
+   }finally{syncBusy=false;}
  }
- function schedulePush(){clearTimeout(syncTimer);syncTimer=setTimeout(pushMerged,500);}
- function startCloudListener(){
-   if(cloudUnsub)cloudUnsub();
+ function queueSync(){clearTimeout(syncTimer);syncTimer=setTimeout(pushLatest,800);}
+ function listenCloud(){
+   if(cloudUnsub){cloudUnsub();cloudUnsub=null;}
    if(!currentUser||!navigator.onLine)return;
    cloudUnsub=shopRef().onSnapshot(snap=>{
      if(!snap.exists)return;
-     const merged=mergeData(db,snap.data().data||{}), before=JSON.stringify(db);
-     if(JSON.stringify(merged)!==before){db=merged;localStorage.setItem(KEY,JSON.stringify(db));render();schedulePush();}
-   },()=>{status.textContent='الاتصال بالسحابة متوقف مؤقتاً؛ بيانات الجهاز محفوظة.';});
+     const cloud=snap.data().data||{};
+     const merged=mergeAll(window.essamGetLocalData(),cloud);
+     if(JSON.stringify(merged)!==JSON.stringify(db)){
+       persistMerged(merged);
+       queueSync();
+     }
+   },()=>{status.textContent='تعذر استقبال تحديثات السحابة حالياً؛ بيانات الجهاز محفوظة.';});
  }
- window.essamCloudSave=()=>{if(currentUser&&ready)schedulePush();};
+ window.essamCloudSave=()=>{if(currentUser&&ready)queueSync();};
  async function handleAuth(user){
    currentUser=user;ready=false;
    document.getElementById('cloudLogout').style.display=user?'inline-block':'none';
    if(cloudUnsub){cloudUnsub();cloudUnsub=null;}
-   if(!user){status.textContent='التطبيق يعمل محلياً. سجّل الدخول بالحساب نفسه على الجهازين لتبادل البيانات تلقائياً.';return;}
-   if(!navigator.onLine){status.textContent='لا يوجد اتصال؛ ستبدأ المزامنة تلقائياً عند عودة الإنترنت.';return;}
-   status.textContent='جارٍ جمع بيانات الجهاز والسحابة دون حذف السجلات...';
+   if(!user){status.textContent='سجّل الدخول بالحساب نفسه على الجهازين لتفعيل النقل التلقائي.';return;}
+   if(!navigator.onLine){status.textContent='لا يوجد اتصال بالإنترنت. ستبدأ المزامنة عند عودته.';return;}
+   status.textContent='جارٍ دمج بيانات الجهاز مع بيانات الحساب دون استبدال القوائم...';
    try{
-     const ref=shopRef(), snap=await ref.get(), local=window.essamGetLocalData();
-     db=mergeData(local,snap.exists?(snap.data().data||{}):{});localStorage.setItem(KEY,JSON.stringify(db));render();
+     const ref=shopRef();
      await store.runTransaction(async tx=>{
-       const latest=await tx.get(ref), newest=latest.exists?(latest.data().data||{}):{};
-       const combined=mergeData(window.essamGetLocalData(),newest);
-       tx.set(ref,{data:combined,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
-       db=combined;localStorage.setItem(KEY,JSON.stringify(db));render();
+       const snap=await tx.get(ref);
+       const cloud=snap.exists?(snap.data().data||{}):{};
+       const merged=mergeAll(window.essamGetLocalData(),cloud);
+       tx.set(ref,{data:merged,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+       persistMerged(merged);
      });
-     ready=true;startCloudListener();status.textContent='المزامنة التلقائية مفعّلة لهذا الحساب.';
-   }catch(e){ready=false;status.textContent='تعذر الاتصال بالسحابة حالياً. بياناتك المحلية لم تُحذف؛ ستتم المحاولة عند عودة الاتصال.';}
+     ready=true;
+     listenCloud();
+     status.textContent='تم تفعيل استقبال وإرسال التغييرات تلقائياً لهذا الحساب.';
+     hide();
+   }catch(e){
+     ready=false;
+     status.textContent='تعذر بدء المزامنة ('+(e.code||'خطأ')+'): '+(e.message||'خطأ غير معروف')+'. بيانات الجهاز لم تُحذف.';
+   }
  }
  async function sign(mode){
    if(!navigator.onLine){status.textContent='يلزم الاتصال بالإنترنت لتسجيل الدخول أو إنشاء الحساب. يمكنك استخدام التطبيق محلياً الآن.';return;}
@@ -634,13 +674,13 @@ $('#cashForm [name=date]').value=today();newInvoice();render();
  }
  document.getElementById('cloudLogin').onclick=()=>sign('login');
  document.getElementById('cloudRegister').onclick=()=>sign('new');
- document.getElementById('cloudLogout').onclick=async()=>{if(auth)await auth.signOut();ready=false;syncBlocked=false;cloudBaseline=null;status.textContent='تم تسجيل الخروج. التطبيق مستمر بالعمل محلياً.';};
+ document.getElementById('cloudLogout').onclick=async()=>{if(auth)await auth.signOut();ready=false;status.textContent='تم تسجيل الخروج. التطبيق مستمر بالعمل محلياً.';};
  window.addEventListener('online',async()=>{
-   status.textContent='عاد الاتصال بالإنترنت. جارٍ فحص السحابة دون استبدال البيانات...';
-   if(!auth){await loadFirebase();return;}
-   if(currentUser){ready=false;await handleAuth(currentUser);startItemsListener();}
+   status.textContent='عاد الاتصال. جارٍ استئناف المزامنة التلقائية...';
+   if(currentUser)await handleAuth(currentUser);
+   else if(!auth)await loadFirebase();
  });
- window.addEventListener('offline',()=>{status.textContent='انقطع الإنترنت. التطبيق يعمل محلياً؛ ستُفحص السحابة عند عودة الاتصال.';});
+ window.addEventListener('offline',()=>{status.textContent='انقطع الإنترنت. التطبيق يعمل محلياً، وستُستأنف المزامنة عند عودته.';});
  // لا نحمّل Firebase ولا ننتظر الشبكة عند فتح التطبيق؛ نبدأ بالخلفية فقط إذا كان هناك اتصال.
  if(navigator.onLine)loadFirebase();
  else status.textContent='التطبيق يعمل محلياً دون إنترنت.';
