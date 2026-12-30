@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'essam-alkreidi-offline-v3';
+const CACHE_NAME = 'essam-alkreidi-offline-v4';
 const APP_FILES = [
   './',
   './index.html',
