@@ -712,4 +712,23 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
+<script>
+// تحديث نسخة التطبيق: إزالة ملفات التخزين المؤقت القديمة فقط، دون المساس ببيانات المستخدم في localStorage أو IndexedDB.
+(async function refreshOldAppCacheOnce(){
+  const flag='essam_app_cache_refresh_20261230';
+  if(sessionStorage.getItem(flag)) return;
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const reg of regs) await reg.unregister();
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      for (const key of keys) await caches.delete(key);
+    }
+  } catch (e) { console.warn('Cache refresh:', e); }
+  sessionStorage.setItem(flag,'1');
+  location.reload();
+})();
+</script>
 </body></html>
