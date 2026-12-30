@@ -574,14 +574,8 @@ $('#cashForm [name=date]').value=today();newInvoice();render();
  const KEY='hisabati_data_v2';
  function cloneData(x){return JSON.parse(JSON.stringify(x||{}));}
  function recordKey(kind,x){
-   if(!x||typeof x!=='object')return JSON.stringify(x);
-   if(x.id!==undefined&&x.id!==null)return 'id:'+String(x.id);
-   if(kind==='items'){
-     const code=String(x.code||'').trim().toLowerCase();
-     return code?'code:'+code:'name:'+String(x.name||'').trim().toLowerCase();
-   }
-   if(kind==='invoices')return 'invoice:'+String(x.no||x.number||'')+':'+String(x.date||'');
-   return 'record:'+JSON.stringify(x);
+   // يجب أن يطابق مفتاح الحذف المستخدم في save() حرفياً، وإلا تعود السجلات المحذوفة من السحابة.
+   return syncRecordKey(kind,x);
  }
  function mergeRecords(kind,local,cloud){
    const map=new Map();
@@ -621,21 +615,29 @@ $('#cashForm [name=date]').value=today();newInvoice();render();
      status.textContent='المزامنة التلقائية تعمل وتم إرسال التغييرات.';
    }catch(e){
      status.textContent='تعذر الاتصال بالسحابة ('+(e.code||'خطأ')+'): '+(e.message||'تحقق من الإنترنت وصلاحية Firestore')+'. بقيت بياناتك محفوظة.';
-   }finally{syncBusy=false;}
+   }finally{
+     syncBusy=false;
+     if(syncAgain){syncAgain=false;queueSync();}
+   }
  }
- function queueSync(){clearTimeout(syncTimer);syncTimer=setTimeout(pushLatest,800);}
+ let syncAgain=false;
+ function queueSync(){
+   if(syncBusy){syncAgain=true;return;}
+   clearTimeout(syncTimer);syncTimer=setTimeout(pushLatest,800);
+ }
  function listenCloud(){
    if(cloudUnsub){cloudUnsub();cloudUnsub=null;}
    if(!currentUser||!navigator.onLine)return;
    cloudUnsub=shopRef().onSnapshot(snap=>{
      if(!snap.exists)return;
      const cloud=snap.data().data||{};
-     const merged=mergeAll(window.essamGetLocalData(),cloud);
-     if(JSON.stringify(merged)!==JSON.stringify(db)){
+     const localNow=window.essamGetLocalData();
+     const merged=mergeAll(localNow,cloud);
+     if(JSON.stringify(merged)!==JSON.stringify(localNow)){
        persistMerged(merged);
        queueSync();
      }
-   },()=>{status.textContent='تعذر استقبال تحديثات السحابة حالياً؛ بيانات الجهاز محفوظة.';});
+   },err=>{status.textContent='تعذر استقبال تحديثات السحابة ('+(err.code||'خطأ')+'): '+(err.message||'تحقق من صلاحيات Firestore')+'. بيانات الجهاز محفوظة.';});
  }
  window.essamCloudSave=()=>{if(currentUser&&ready)queueSync();};
  async function handleAuth(user){
