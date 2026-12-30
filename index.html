@@ -193,6 +193,7 @@ function syncRecordKey(kind,x){
 }
 function save(){
  let old={};try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+ if(Number(db.exchangeRate)!==Number(old.exchangeRate))db.exchangeRateUpdatedAt=Date.now();
  db.__deleted=Array.isArray(db.__deleted)?db.__deleted:[];
  ['items','invoices','cash','payments','closings'].forEach(k=>{
    const now=new Set((db[k]||[]).map(x=>k+':'+syncRecordKey(k,x)));
@@ -601,7 +602,15 @@ window.essamRender=render;
      out[k]=Array.from(map.entries()).filter(([key])=>!deleted.includes(key)).map(([,value])=>value);
    });
    out.seq={...(cloud.seq||{}),...(local.seq||{})};
-   if(!local.exchangeRate)out.exchangeRate=cloud.exchangeRate||0;
+   const localRateTime=Number(local.exchangeRateUpdatedAt)||0;
+   const cloudRateTime=Number(cloud.exchangeRateUpdatedAt)||0;
+   if(cloudRateTime>localRateTime){
+     out.exchangeRate=Number(cloud.exchangeRate)||0;
+     out.exchangeRateUpdatedAt=cloudRateTime;
+   }else{
+     out.exchangeRate=Number(local.exchangeRate)||Number(cloud.exchangeRate)||0;
+     out.exchangeRateUpdatedAt=localRateTime||cloudRateTime;
+   }
    return out;
  }
  function persistMerged(data){
