@@ -4,7 +4,7 @@
  <link rel="manifest" href="manifest.webmanifest">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10243a">
-<title>عصام الكريدي</title>
+<title>برنامج العصام</title>
 <style>
 :root{--navy:#10243a;--green:#16845b;--bg:#f3f6f8;--line:#dce4e9}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:#172536}
@@ -41,7 +41,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 
 </head>
 <body>
-<header><h1>عصام الكريدي</h1><div>المحاسبة والمبيعات والمشتريات والمستودع</div></header>
+<header><h1>برنامج العصام</h1><div>المحاسبة والمبيعات والمشتريات والمستودع</div></header>
 <main>
 <div class="grid">
 <div class="metric"><small>رصيد الليرة السورية</small><b id="balanceSyp">0</b></div>
@@ -70,7 +70,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 <p><button class="primary" id="saveCash">حفظ الحركة</button></p><div id="cashRows" class="tablewrap"></div>
 </section>
 <section id="items" class="page panel">
-<h3>إضافة مادة للمستودع</h3>
+<h3>إضافة مادة للمستودع</h3><p class="metric">عدد المواد المضافة: <b id="itemsCount">0</b></p>
 <div class="rate-box">
  <h4 style="margin:0 0 8px">سعر صرف الدولار اليوم</h4>
  <form id="rateForm"><label>سعر 1 دولار بالليرة السورية<input id="exchangeRate" name="rate" type="number" min="0.000001" step="any" placeholder="مثال: 12000" required></label><button type="button" class="primary" id="saveRate">حفظ سعر الصرف</button></form>
@@ -125,7 +125,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 <h4>إغلاق الصندوق اليومي</h4><form id="closeForm"><label>التاريخ<input name="date" type="date" required></label><label>ملاحظة<input name="note"></label></form><p><button class="primary" id="closeDay">حفظ إغلاق اليوم</button></p><div id="closingRows" class="tablewrap"></div>
 <h4>قفل التطبيق برقم سري</h4><form id="pinForm"><label>رقم سري جديد (4 أرقام على الأقل)<input name="pin" type="password" inputmode="numeric" minlength="4" required></label></form><p><button type="button" id="setPin">تعيين / تغيير الرقم السري</button> <button type="button" id="lockNow">قفل التطبيق الآن</button></p><p class="note">القفل محلي على هذا المتصفح؛ لا تنسَ الرقم السري.</p>
 </section>
-<div id="pinOverlay" class="hidden" style="position:fixed;inset:0;background:#10243a;z-index:10000;display:none;align-items:center;justify-content:center;padding:20px"><div style="background:white;padding:22px;border-radius:14px;width:min(100%,360px)"><h3>تطبيق عصام الكريدي مقفل</h3><input id="pinUnlock" type="password" inputmode="numeric" placeholder="أدخل الرقم السري"><button class="primary" id="unlockBtn" style="width:100%;margin-top:10px">فتح التطبيق</button><p id="pinError" class="note"></p></div></div>
+<div id="pinOverlay" class="hidden" style="position:fixed;inset:0;background:#10243a;z-index:10000;display:none;align-items:center;justify-content:center;padding:20px"><div style="background:white;padding:22px;border-radius:14px;width:min(100%,360px)"><h3>تطبيق برنامج العصام مقفل</h3><input id="pinUnlock" type="password" inputmode="numeric" placeholder="أدخل الرقم السري"><button class="primary" id="unlockBtn" style="width:100%;margin-top:10px">فتح التطبيق</button><p id="pinError" class="note"></p></div></div>
 <section id="calculator" class="page panel">
 <h3>الآلة الحاسبة</h3>
 <p class="note">آلة حاسبة بسيطة للجمع والطرح والضرب والقسمة، ويمكن استخدامها أثناء تسجيل الحسابات.</p>
@@ -366,7 +366,7 @@ function saveInvoice(){
  if(paid>0)db.cash.push({type:kind==='بيع'?'in':'out',currency:f.currency,amount:paid,date:f.date,party:f.party||'',voucher:'فاتورة '+no,note:'دفعة عند حفظ الفاتورة'});
  db.seq[kind]=(db.seq[kind]||1)+1;save();newInvoice();alert('تم حفظ الفاتورة رقم '+no)
 }
-function showInvoice(id){let x=db.invoices.find(z=>z.id===id);if(!x)return;let cur=x.currency==='USD'?'$':'ل.س';$('#printArea').classList.remove('hidden');$('#printArea').innerHTML='<div class="invoice-head"><div><h2>فاتورة '+esc(x.kind)+'</h2><p>عصام الكريدي</p></div><div><b>رقم الفاتورة: '+esc(x.no)+'</b><p>التاريخ: '+esc(x.date)+'</p></div></div><div class="invoice-meta"><div>الاسم: '+esc(x.party||'—')+'</div><div>العملة: '+esc(x.currency)+'</div>'+'</div><table><thead><tr><th>م</th><th>البيان</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+x.lines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(l.name)+'</td><td>'+fmt(l.qty)+'</td><td>'+esc(l.unit)+'</td><td>'+fmt(l.price)+'</td><td>'+fmt(l.qty*l.price)+'</td></tr>').join('')+'</tbody></table><div class="totals"><span>الإجمالي قبل الحسم: '+fmt(x.subtotal??x.total)+' '+cur+'</span><span>الحسم: '+fmt(x.discount||0)+' '+cur+'</span><span>الإجمالي بعد الحسم: '+fmt(x.total)+' '+cur+'</span><span>المدفوع: '+fmt(x.paid)+' '+cur+'</span><span>المتبقي: '+fmt(x.remaining)+' '+cur+'</span></div><p>ملاحظات: '+esc(x.notes||'—')+'</p><p class="no-print"><button class="primary" onclick="window.print()">طباعة الفاتورة</button></p>';$('#printArea').scrollIntoView({behavior:'smooth'})}
+function showInvoice(id){let x=db.invoices.find(z=>z.id===id);if(!x)return;let cur=x.currency==='USD'?'$':'ل.س';$('#printArea').classList.remove('hidden');$('#printArea').innerHTML='<div class="invoice-head"><div><h2>فاتورة '+esc(x.kind)+'</h2><p>برنامج العصام</p></div><div><b>رقم الفاتورة: '+esc(x.no)+'</b><p>التاريخ: '+esc(x.date)+'</p></div></div><div class="invoice-meta"><div>الاسم: '+esc(x.party||'—')+'</div><div>العملة: '+esc(x.currency)+'</div>'+'</div><table><thead><tr><th>م</th><th>البيان</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+x.lines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(l.name)+'</td><td>'+fmt(l.qty)+'</td><td>'+esc(l.unit)+'</td><td>'+fmt(l.price)+'</td><td>'+fmt(l.qty*l.price)+'</td></tr>').join('')+'</tbody></table><div class="totals"><span>الإجمالي قبل الحسم: '+fmt(x.subtotal??x.total)+' '+cur+'</span><span>الحسم: '+fmt(x.discount||0)+' '+cur+'</span><span>الإجمالي بعد الحسم: '+fmt(x.total)+' '+cur+'</span><span>المدفوع: '+fmt(x.paid)+' '+cur+'</span><span>المتبقي: '+fmt(x.remaining)+' '+cur+'</span></div><p>ملاحظات: '+esc(x.notes||'—')+'</p><p class="no-print"><button class="primary" onclick="window.print()">طباعة الفاتورة</button></p>';$('#printArea').scrollIntoView({behavior:'smooth'})}
 function zeroStock(){
  if(!db.items.length){alert('لا توجد مواد في المستودع.');return}
  if(!confirm('هل أنت متأكد؟ سيتم تصفير كمية جميع المواد في المستودع، مع الاحتفاظ بأسمائها وأسعارها والفواتير.'))return;
@@ -399,6 +399,7 @@ $('#cashRows').innerHTML=db.cash.length
  : 'لا توجد حركات';
 document.querySelectorAll('[data-cash-del]').forEach(b=>b.onclick=()=>removeCash(+b.dataset.cashDel));
 const itemQuery=($('#itemSearch')?.value||'').trim().toLocaleLowerCase();
+$('#itemsCount').textContent=db.items.length;
 const visibleItems=db.items.map((x,i)=>({x,i})).filter(({x})=>
  String(x.name||'').toLocaleLowerCase().includes(itemQuery) ||
  String(x.code||'').toLocaleLowerCase().includes(itemQuery)
@@ -472,10 +473,13 @@ function renderAccounts(){
  const debts={بيع:0,شراء:0};db.invoices.forEach(x=>{debts[x.kind]=(debts[x.kind]||0)+Number(x.remaining||0)});
  $('#customerDebt').textContent=fmt(debts.بيع)+' (حسب عملات الفواتير)';$('#supplierDebt').textContent=fmt(debts.شراء)+' (حسب عملات الفواتير)';
  let profit=0;db.invoices.filter(x=>x.kind==='بيع').forEach(x=>(x.lines||[]).forEach(l=>{let cost=Number(l.cost||0);let rate=x.exchangeRate||db.exchangeRate||0;if((l.itemCurrency||x.currency)!==x.currency&&rate>0)cost=(l.itemCurrency==='USD'?cost*rate:cost/rate);profit+=(Number(l.price)-cost)*Number(l.qty||0)}));$('#profitTotal').textContent=fmt(profit)+' (عملة مختلطة؛ راجع تفاصيل التكلفة)';
- $('#paymentRows').innerHTML=db.payments.length?'<table><tr><th>التاريخ</th><th>النوع</th><th>الاسم</th><th>المبلغ</th><th>العملة</th></tr>'+db.payments.slice().reverse().map(p=>'<tr><td>'+esc(p.date)+'</td><td>'+esc(p.kind==='بيع'?'دفعة زبون':'دفعة مورد')+'</td><td>'+esc(p.party)+'</td><td>'+fmt(p.amount)+'</td><td>'+esc(p.currency)+'</td></tr>').join('')+'</table>':'لا توجد دفعات مسجلة';
- $('#closingRows').innerHTML=db.closings.length?'<table><tr><th>التاريخ</th><th>رصيد الليرة</th><th>رصيد الدولار</th><th>ملاحظة</th></tr>'+db.closings.slice().reverse().map(c=>'<tr><td>'+esc(c.date)+'</td><td>'+fmt(c.syp)+'</td><td>'+fmt(c.usd)+'</td><td>'+esc(c.note||'')+'</td></tr>').join('')+'</table>':'لا توجد إغلاقات محفوظة';
+ $('#paymentRows').innerHTML=db.payments.length?'<table><tr><th>التاريخ</th><th>النوع</th><th>الاسم</th><th>المبلغ</th><th>العملة</th><th>إجراء</th></tr>'+db.payments.map((p,i)=>({p,i})).reverse().map(({p,i})=>'<tr><td>'+esc(p.date)+'</td><td>'+esc(p.kind==='بيع'?'دفعة زبون':'دفعة مورد')+'</td><td>'+esc(p.party)+'</td><td>'+fmt(p.amount)+'</td><td>'+esc(p.currency)+'</td><td><button type="button" class="danger" data-payment-del="'+i+'">حذف</button></td></tr>').join('')+'</table>':'لا توجد دفعات مسجلة';
+ document.querySelectorAll('[data-payment-del]').forEach(b=>b.onclick=()=>removePayment(+b.dataset.paymentDel));
+ $('#closingRows').innerHTML=db.closings.length?'<table><tr><th>التاريخ</th><th>رصيد الليرة</th><th>رصيد الدولار</th><th>ملاحظة</th><th>إجراء</th></tr>'+db.closings.map((c,i)=>({c,i})).reverse().map(({c,i})=>'<tr><td>'+esc(c.date)+'</td><td>'+fmt(c.syp)+'</td><td>'+fmt(c.usd)+'</td><td>'+esc(c.note||'')+'</td><td><button type="button" class="danger" data-closing-del="'+i+'">حذف</button></td></tr>').join('')+'</table>':'لا توجد إغلاقات محفوظة';
+ document.querySelectorAll('[data-closing-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.closingDel;if(confirm('هل تريد حذف إغلاق هذا اليوم؟')){db.closings.splice(i,1);save();renderAccounts();}});
 }
-$('#savePayment').onclick=()=>{const f=Object.fromEntries(new FormData($('#paymentForm')));f.amount=Number(f.amount);if(!(f.amount>0)||!f.party.trim())return alert('أدخل الاسم والمبلغ بشكل صحيح');db.payments.push(f);db.cash.push({type:f.kind==='بيع'?'in':'out',currency:f.currency,amount:f.amount,date:f.date,party:f.party,voucher:'تسديد دين',note:f.note||''});let left=f.amount;db.invoices.filter(x=>x.kind===f.kind&&x.party.trim()===f.party.trim()&&x.currency===f.currency&&x.remaining>0).sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>{let used=Math.min(left,x.remaining);x.paid=Number(x.paid||0)+used;x.remaining-=used;left-=used});save();$('#paymentForm').reset();$('#paymentForm [name=date]').value=today();renderAccounts();alert(left>0?'تم تسجيل الدفعة. بقي مبلغ غير موزع على فواتير مستحقة.':'تم تسجيل الدفعة وتوزيعها على أقدم الفواتير المستحقة.');};
+function removePayment(i){const p=db.payments[i];if(!p||!confirm('حذف هذه الدفعة؟ سيتم عكس أثرها على الصندوق والفواتير المرتبطة بها.'))return;if(!Array.isArray(p.allocations)){return alert('هذه دفعة قديمة لا تحتوي تفاصيل توزيعها؛ حفاظاً على الحسابات لم تُحذف.');}p.allocations.forEach(a=>{const inv=db.invoices.find(x=>x.no===a.no&&x.kind===a.kind&&x.party===p.party);if(inv){inv.paid=Math.max(0,Number(inv.paid||0)-a.amount);inv.remaining=Number(inv.remaining||0)+a.amount;}});db.cash=db.cash.filter(x=>x.paymentId!==p.id);db.payments.splice(i,1);save();render();renderAccounts();}
+$('#savePayment').onclick=()=>{const f=Object.fromEntries(new FormData($('#paymentForm')));f.amount=Number(f.amount);if(!(f.amount>0)||!f.party.trim())return alert('أدخل الاسم والمبلغ بشكل صحيح');f.id='pay_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);f.allocations=[];db.payments.push(f);db.cash.push({paymentId:f.id,type:f.kind==='بيع'?'in':'out',currency:f.currency,amount:f.amount,date:f.date,party:f.party,voucher:'تسديد دين',note:f.note||''});let left=f.amount;db.invoices.filter(x=>x.kind===f.kind&&x.party.trim()===f.party.trim()&&x.currency===f.currency&&x.remaining>0).sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>{let used=Math.min(left,x.remaining);if(used>0)f.allocations.push({no:x.no,kind:x.kind,amount:used});x.paid=Number(x.paid||0)+used;x.remaining-=used;left-=used});save();$('#paymentForm').reset();$('#paymentForm [name=date]').value=today();renderAccounts();alert(left>0?'تم تسجيل الدفعة. بقي مبلغ غير موزع على فواتير مستحقة.':'تم تسجيل الدفعة وتوزيعها على أقدم الفواتير المستحقة.');};
 $('#showStatement').onclick=()=>{let f=Object.fromEntries(new FormData($('#statementForm'))),party=(f.party||'').trim();if(!party)return alert('اكتب اسم الزبون أو المورد أولاً');let html='';for(const cur of ['SYP','USD']){let rows=[];db.invoices.filter(x=>(x.party||'').trim()===party&&x.currency===cur).forEach(x=>rows.push({date:x.date,type:'فاتورة '+x.kind,no:x.no,amount:x.kind==='بيع'?Number(x.total||0):-Number(x.total||0)}));db.payments.filter(x=>(x.party||'').trim()===party&&x.currency===cur).forEach(x=>rows.push({date:x.date,type:x.kind==='بيع'?'تسديد زبون':'تسديد مورد',no:'—',amount:x.kind==='بيع'?-Number(x.amount||0):Number(x.amount||0)}));rows.sort((a,b)=>a.date.localeCompare(b.date));let bal=0;const label=cur==='USD'?'الدولار ($)':'الليرة السورية (ل.س)';html+='<h4>كشف حساب '+label+'</h4>';if(rows.length){html+='<table><tr><th>التاريخ</th><th>البيان</th><th>الرقم</th><th>الحركة</th><th>الرصيد</th></tr>'+rows.map(r=>{bal+=r.amount;return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.type)+'</td><td>'+esc(r.no)+'</td><td>'+fmt(r.amount)+'</td><td>'+fmt(bal)+'</td></tr>'}).join('')+'</table><b>الرصيد النهائي: '+fmt(bal)+' '+(cur==='USD'?'$':'ل.س')+'</b>';}else{html+='<p>لا توجد حركات بهذه العملة.</p><b>الرصيد النهائي: 0 '+(cur==='USD'?'$':'ل.س')+'</b>';}}$('#statementRows').innerHTML='<h3>كشف حساب: '+esc(party)+'</h3>'+html;};
 function csvReport(){let rows=[['النوع','الرقم','التاريخ','الاسم','العملة','الإجمالي','المدفوع','المتبقي'],...db.invoices.map(x=>[x.kind,x.no,x.date,x.party,x.currency,x.total,x.paid,x.remaining])];let csv='\\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');let a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='essam-report.csv';a.click();URL.revokeObjectURL(u)}
 $('#exportReport').onclick=csvReport;$('#printReport').onclick=()=>window.print();
@@ -491,7 +495,7 @@ function requirePasswordOnStartup(){
  const stored=localStorage.getItem('essam_pin');
  box.style.display='flex'; box.classList.remove('hidden');
  if(stored){
-   box.querySelector('h3').textContent='تطبيق عصام الكريدي مقفل';
+   box.querySelector('h3').textContent='تطبيق برنامج العصام مقفل';
    $('#pinUnlock').type='password'; $('#pinUnlock').placeholder='أدخل الرقم السري';
    $('#pinUnlock').value=''; $('#unlockBtn').textContent='فتح التطبيق';
    $('#pinError').textContent='أدخل الرقم السري للمتابعة.';
@@ -524,7 +528,7 @@ window.essamRender=render;
 <button id="openCloud" type="button" style="position:fixed;bottom:14px;left:14px;z-index:1000;background:#16845b;color:#fff">المزامنة السحابية</button>
 <div id="cloudAuth" style="display:none;position:fixed;inset:0;z-index:20000;background:#10243aee;align-items:center;justify-content:center;padding:16px;font-family:Tahoma,Arial,sans-serif">
  <div style="background:white;border-radius:16px;padding:20px;width:min(100%,430px);color:#172536">
-  <h2 style="margin-top:0">عصام الكريدي — الحساب السحابي</h2>
+  <h2 style="margin-top:0">برنامج العصام — الحساب السحابي</h2>
   <p>أنشئ حساباً أو سجّل الدخول لمزامنة بياناتك بين أجهزتك.</p>
   <label style="display:block;margin:10px 0">البريد الإلكتروني<input id="cloudEmail" type="email" autocomplete="email" style="display:block;width:100%;padding:12px;box-sizing:border-box" /></label>
   <label style="display:block;margin:10px 0">كلمة المرور<input id="cloudPassword" type="password" autocomplete="current-password" style="display:block;width:100%;padding:12px;box-sizing:border-box" /></label>
