@@ -421,7 +421,7 @@ $('#invoiceRows').innerHTML=matched.length
 document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>showInvoice(+b.dataset.show));document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>removeInvoice(+b.dataset.del));}
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(z=>z.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(z=>z.classList.remove('active'));$('#'+b.dataset.page).classList.add('active')}));
 $('#saveCash').onclick=()=>{let f=Object.fromEntries(new FormData($('#cashForm')));f.amount=+f.amount;if(!f.amount||f.amount<0)return alert('أدخل مبلغاً صحيحاً');db.cash.push(f);$('#cashForm').reset();$('#cashForm [name=date]').value=today();save()};
-$('#saveRate').onclick=()=>{const rate=Number($('#exchangeRate').value);if(!(rate>0))return alert('أدخل سعر صرف صحيحاً أكبر من صفر');db.exchangeRate=rate;save();alert('تم حفظ سعر الصرف اليومي.');};
+$('#saveRate').onclick=()=>{const rate=Number($('#exchangeRate').value);if(!(rate>0))return alert('أدخل سعر صرف صحيحاً أكبر من صفر');db.exchangeRate=rate;db.exchangeRateUpdatedAt=Date.now();save();alert('تم حفظ سعر الصرف وإرساله للمزامنة.');};
 $('#invoiceForm [name=currency]').addEventListener('change',()=>document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem));
 $('#saveItem').onclick=()=>{let f=Object.fromEntries(new FormData($('#itemForm')));if(!f.name.trim())return alert('أدخل اسم المادة');f.code=String(f.code||'').trim();if(f.code&&db.items.some((x,i)=>String(x.code||'').trim()===f.code&&i!==editingItemIndex))return alert('هذا الكود مسجل لمادة أخرى.');f.qty=+f.qty;f.buy=+f.buy;f.sell=+f.sell;if(editingItemIndex!==null){db.items[editingItemIndex]={...db.items[editingItemIndex],...f};cancelItemEdit();}else{db.items.push(f);$('#itemForm').reset();}save()};
 $('#cancelItemEdit').onclick=cancelItemEdit;
@@ -600,7 +600,13 @@ window.essamRender=render;
      out[k]=Array.from(map.entries()).filter(([key])=>!deleted.includes(key)).map(([,value])=>value);
    });
    out.seq={...(cloud.seq||{}),...(local.seq||{})};
-   out.exchangeRate=(preferCloudRate && Number(cloud.exchangeRate)>0) ? Number(cloud.exchangeRate) : (Number(local.exchangeRate)>0 ? Number(local.exchangeRate) : (Number(cloud.exchangeRate)||0));
+   // مزامنة سعر الصرف حسب آخر وقت تعديل؛ الأحدث يفوز على الجهازين.
+   const localRateTime=Number(local.exchangeRateUpdatedAt)||0;
+   const cloudRateTime=Number(cloud.exchangeRateUpdatedAt)||0;
+   if(localRateTime>cloudRateTime){out.exchangeRate=Number(local.exchangeRate)||0;out.exchangeRateUpdatedAt=localRateTime;}
+   else if(cloudRateTime>localRateTime){out.exchangeRate=Number(cloud.exchangeRate)||0;out.exchangeRateUpdatedAt=cloudRateTime;}
+   else if(preferCloudRate && Number(cloud.exchangeRate)>0){out.exchangeRate=Number(cloud.exchangeRate);out.exchangeRateUpdatedAt=cloudRateTime;}
+   else {out.exchangeRate=Number(local.exchangeRate)||Number(cloud.exchangeRate)||0;out.exchangeRateUpdatedAt=Math.max(localRateTime,cloudRateTime);}
    return out;
  }
  function persistMerged(data){
