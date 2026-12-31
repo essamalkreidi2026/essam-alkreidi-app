@@ -191,6 +191,12 @@ function syncRecordKey(kind,x){
  if(x.id!==undefined&&x.id!==null)return 'id:'+String(x.id);
  return 'json:'+JSON.stringify(x);
 }
+function markSyncDeleted(kind,record){
+ if(!record)return;
+ db.__deleted=Array.isArray(db.__deleted)?db.__deleted:[];
+ const key=kind+':'+syncRecordKey(kind,record);
+ if(!db.__deleted.includes(key))db.__deleted.push(key);
+}
 function save(){
  let old={};try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
  if(Number(db.exchangeRate)!==Number(old.exchangeRate))db.exchangeRateUpdatedAt=Date.now();
@@ -479,7 +485,13 @@ function renderAccounts(){
  document.querySelectorAll('[data-closing-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.closingDel;if(confirm('هل تريد حذف إغلاق هذا اليوم؟')){db.closings.splice(i,1);save();renderAccounts();}});
 }
 $('#clearCustomerPayments').onclick=()=>{const customerPayments=db.payments.filter(p=>p.kind==='بيع');if(!customerPayments.length)return alert('لا توجد دفعات زبائن لتصفيرها.');if(!confirm('هل أنت متأكد من تصفير جميع دفعات الزبائن؟ سيتم حذف حركاتها من الصندوق وإرجاع المبالغ الموزعة إلى أرصدة الفواتير. دفعات الموردين ستبقى كما هي.'))return;let legacy=false;customerPayments.forEach(p=>{if(Array.isArray(p.allocations)){p.allocations.forEach(a=>{const inv=db.invoices.find(x=>x.no===a.no&&x.kind===a.kind&&x.party===p.party);if(inv){inv.paid=Math.max(0,Number(inv.paid||0)-Number(a.amount||0));inv.remaining=Number(inv.remaining||0)+Number(a.amount||0);}});}else{legacy=true;}db.cash=db.cash.filter(x=>p.id?x.paymentId!==p.id:!(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount)));});db.payments=db.payments.filter(p=>p.kind!=='بيع');save();render();renderAccounts();alert(legacy?'تم حذف دفعات الزبائن وحركاتها من الصندوق. بعض الدفعات القديمة لا تحتوي تفاصيل توزيعها، لذلك لم تتغير أرصدة فواتيرها.':'تم تصفير جميع دفعات الزبائن وتحديث الصندوق وأرصدة الفواتير.');};
-function removePayment(i){const p=db.payments[i];if(!p||!confirm('هل تريد حذف هذه الدفعة؟ سيتم حذف حركتها المقابلة من الصندوق أيضاً.'))return;let legacy=!Array.isArray(p.allocations);if(!legacy){p.allocations.forEach(a=>{const inv=db.invoices.find(x=>x.no===a.no&&x.kind===a.kind&&x.party===p.party);if(inv){inv.paid=Math.max(0,Number(inv.paid||0)-Number(a.amount||0));inv.remaining=Number(inv.remaining||0)+Number(a.amount||0);}});}db.cash=db.cash.filter(x=>p.id?x.paymentId!==p.id:!(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount)));db.payments.splice(i,1);save();render();renderAccounts();if(legacy)alert('حُذفت الدفعة وحركتها من الصندوق. هذه دفعة قديمة ولا تحتوي تفاصيل توزيعها على الفواتير، لذلك لم تتغير أرصدة الفواتير.');}
+function removePayment(i){const p=db.payments[i];if(!p||!confirm('هل تريد حذف هذه الدفعة؟ سيتم حذف حركتها المقابلة من الصندوق أيضاً، ولن تعود بعد المزامنة.'))return;let legacy=!Array.isArray(p.allocations);if(!legacy){p.allocations.forEach(a=>{const inv=db.invoices.find(x=>x.no===a.no&&x.kind===a.kind&&x.party===p.party);if(inv){inv.paid=Math.max(0,Number(inv.paid||0)-Number(a.amount||0));inv.remaining=Number(inv.remaining||0)+Number(a.amount||0);}});}
+ // سجّل الحذف كعلامة مزامنة صريحة قبل إزالة السجل حتى لا يعيده الجهاز الآخر.
+ markSyncDeleted('payments',p);
+ const removedCash=db.cash.filter(x=>p.id?x.paymentId===p.id:(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount)));
+ removedCash.forEach(x=>markSyncDeleted('cash',x));
+ db.cash=db.cash.filter(x=>p.id?x.paymentId!==p.id:!(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount)));
+ db.payments.splice(i,1);save();render();renderAccounts();if(legacy)alert('حُذفت الدفعة وحركتها من الصندوق. هذه دفعة قديمة ولا تحتوي تفاصيل توزيعها على الفواتير، لذلك لم تتغير أرصدة الفواتير.');}
 let paymentSaving=false,lastPaymentFingerprint='',lastPaymentAt=0;
 function paymentFingerprint(p){return JSON.stringify([p.kind,String(p.party||'').trim().replace(/\s+/g,' ').toLowerCase(),Number(p.amount),p.currency,p.date,String(p.note||'').trim()]);}
 $('#savePayment').onclick=()=>{
