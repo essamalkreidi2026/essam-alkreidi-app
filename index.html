@@ -4,7 +4,7 @@
  <link rel="manifest" href="manifest.webmanifest">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10243a">
-<title>عصام الكريدي</title>
+<title>برنامج العصام</title>
 <style>
 :root{--navy:#10243a;--green:#16845b;--bg:#f3f6f8;--line:#dce4e9}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:#172536}
@@ -41,7 +41,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 
 </head>
 <body>
-<header><h1>عصام الكريدي</h1><div>المحاسبة والمبيعات والمشتريات والمستودع</div></header>
+<header><h1>برنامج العصام</h1><div>المحاسبة والمبيعات والمشتريات والمستودع</div></header>
 <main>
 <div class="grid">
 <div class="metric"><small>رصيد الليرة السورية</small><b id="balanceSyp">0</b></div>
@@ -57,7 +57,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 <button data-page="backup">النسخ الاحتياطي</button>
 <a class="menu-link" href="https://wa.me/" target="_blank" rel="noopener">واتساب</a>
 </nav>
-<section id="home" class="page active panel"><h3>مرحباً بك</h3><p>من قسم الفواتير يمكنك إنشاء فاتورة بيع أو شراء وكتابة المواد يدوياً. رقم كل فاتورة يُنشأ تلقائياً ولا يُعاد استخدامه بعد الحذف.</p><div class="rate-box" style="text-align:center;margin:18px 0"><h3 style="margin-top:0">استعلام سريع عن سعر المادة</h3><p class="note">امسح باركود المادة لمعرفة سعرها مباشرة دون الدخول إلى قسم المواد.</p><button type="button" class="primary" data-page="barcodeLookup" style="font-size:18px;padding:13px 22px">📷 استعلام سعر الباركود</button></div><p class="note">البيانات محفوظة محلياً في المتصفح على هذا الجهاز. استخدم النسخ الاحتياطي بانتظام.</p></section>
+<section id="home" class="page active panel"><h3>مرحباً بك</h3><p>من قسم الفواتير يمكنك إنشاء فاتورة بيع أو شراء وكتابة المواد يدوياً. رقم كل فاتورة يُنشأ تلقائياً ولا يُعاد استخدامه بعد الحذف.</p><p class="note">البيانات محفوظة محلياً في المتصفح على هذا الجهاز. استخدم النسخ الاحتياطي بانتظام.</p></section>
 <section id="cash" class="page panel">
 <h3>تسجيل حركة الصندوق</h3>
 <form id="cashForm">
@@ -84,15 +84,6 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 <label>سعر البيع<input name="sell" type="number" min="0" step="any" value="0"></label>
 <label>العملة<select name="currency"><option value="SYP">ليرة سورية</option><option value="USD">دولار</option></select></label>
 </form><p><button class="primary" id="saveItem">إضافة المادة</button> <button type="button" id="cancelItemEdit" class="hidden">إلغاء التعديل</button> <button type="button" id="zeroStock" class="danger">إرجاع رصيد المستودع إلى صفر</button></p><p class="note">هذا الإجراء يصفر كميات جميع المواد فقط، ولا يحذف أسماء المواد أو أسعارها أو الفواتير.</p><label class="full">🔎 البحث عن مادة بالاسم أو الكود أو الباركود<input id="itemSearch" type="search" placeholder="اكتب اسم المادة أو الكود للبحث..." autocomplete="off"></label><div id="itemRows" class="tablewrap"></div>
-</section>
-<section id="barcodeLookup" class="page panel">
-<h3>استعلام سعر المادة بالباركود</h3>
-<p class="note">امسح باركود المادة بالكاميرا أو اكتب الكود يدوياً لمعرفة سعر البيع والشراء المسجلين في المستودع. هذه القائمة للاستعلام فقط ولا تعدّل المخزون أو الأسعار.</p>
-<form id="barcodeLookupForm">
-<label class="full">كود المادة / الباركود<input id="barcodeLookupCode" inputmode="numeric" autocomplete="off" placeholder="امسح الباركود أو اكتب الكود"></label>
-</form>
-<p><button type="button" class="primary" id="barcodeLookupScan" data-scan="barcodeLookupCode">📷 مسح الباركود بالكاميرا</button> <button type="button" id="barcodeLookupSearch">عرض السعر</button> <button type="button" id="barcodeLookupClear">مسح</button></p>
-<div id="barcodeLookupResult" class="rate-box" aria-live="polite">امسح الباركود أو أدخل الكود ثم اضغط «عرض السعر».</div>
 </section>
 <section id="invoices" class="page">
 <div class="panel editor no-print">
@@ -134,7 +125,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 <h4>إغلاق الصندوق اليومي</h4><form id="closeForm"><label>التاريخ<input name="date" type="date" required></label><label>ملاحظة<input name="note"></label></form><p><button class="primary" id="closeDay">حفظ إغلاق اليوم</button></p><div id="closingRows" class="tablewrap"></div>
 <h4>قفل التطبيق برقم سري</h4><form id="pinForm"><label>رقم سري جديد (4 أرقام على الأقل)<input name="pin" type="password" inputmode="numeric" minlength="4" required></label></form><p><button type="button" id="setPin">تعيين / تغيير الرقم السري</button> <button type="button" id="lockNow">قفل التطبيق الآن</button></p><p class="note">القفل محلي على هذا المتصفح؛ لا تنسَ الرقم السري.</p>
 </section>
-<div id="pinOverlay" class="hidden" style="position:fixed;inset:0;background:#10243a;z-index:10000;display:none;align-items:center;justify-content:center;padding:20px"><div style="background:white;padding:22px;border-radius:14px;width:min(100%,360px)"><h3>تطبيق عصام الكريدي مقفل</h3><input id="pinUnlock" type="password" inputmode="numeric" placeholder="أدخل الرقم السري"><button class="primary" id="unlockBtn" style="width:100%;margin-top:10px">فتح التطبيق</button><p id="pinError" class="note"></p></div></div>
+<div id="pinOverlay" class="hidden" style="position:fixed;inset:0;background:#10243a;z-index:10000;display:none;align-items:center;justify-content:center;padding:20px"><div style="background:white;padding:22px;border-radius:14px;width:min(100%,360px)"><h3>تطبيق برنامج العصام مقفل</h3><input id="pinUnlock" type="password" inputmode="numeric" placeholder="أدخل الرقم السري"><button class="primary" id="unlockBtn" style="width:100%;margin-top:10px">فتح التطبيق</button><p id="pinError" class="note"></p></div></div>
 <section id="calculator" class="page panel">
 <h3>الآلة الحاسبة</h3>
 <p class="note">آلة حاسبة بسيطة للجمع والطرح والضرب والقسمة، ويمكن استخدامها أثناء تسجيل الحسابات.</p>
@@ -233,7 +224,7 @@ function setScannedValue(value){
   if(scanned)quickAddInvoiceItem(scanned);
   return;
  }
- if(targetEl){targetEl.value=scanned;targetEl.dispatchEvent(new Event('input',{bubbles:true}));targetEl.dispatchEvent(new Event('change',{bubbles:true}));targetEl.focus();if(targetEl.id==='itemCode')fillItemFromBarcode(scanned);if(targetEl.id==='barcodeLookupCode')lookupBarcodePrice(scanned);}
+ if(targetEl){targetEl.value=scanned;targetEl.dispatchEvent(new Event('input',{bubbles:true}));targetEl.dispatchEvent(new Event('change',{bubbles:true}));targetEl.focus();if(targetEl.id==='itemCode')fillItemFromBarcode(scanned);}
  scannerStatus.textContent='تمت قراءة الباركود: '+scanned;
 }
 function quickAddInvoiceItem(code){
@@ -259,22 +250,6 @@ function fillItemFromBarcode(code){
   $('#itemForm [name=name]').focus();
   alert('الباركود جديد. أدخل اسم المادة وسعر الشراء والبيع ثم اضغط إضافة المادة.');
  }
-}
-function lookupBarcodePrice(code){
- const clean=String(code||'').trim();
- const box=$('#barcodeLookupResult');
- if(!clean){box.textContent='أدخل كود الباركود أولاً.';return;}
- const item=db.items.find(x=>String(x.code||'').trim()===clean);
- if(!item){box.innerHTML='<strong>لم يتم العثور على مادة بهذا الباركود.</strong><p class="note">تأكد من إضافة المادة وتسجيل الباركود في قسم المواد أولاً.</p>';return;}
- const currency=item.currency==='USD'?'دولار':'ليرة سورية';
- const buySyp=convertCurrency(item.buy||0,item.currency||'SYP','SYP',db.exchangeRate);
- const sellSyp=convertCurrency(item.sell||0,item.currency||'SYP','SYP',db.exchangeRate);
- const money=(v,c)=>fmt(v)+' '+(c==='USD'?'$':'ل.س');
- box.innerHTML='<h3 style="margin-top:0">'+esc(item.name)+'</h3>'+
- '<p><b>الباركود:</b> '+esc(item.code||clean)+'</p>'+
- '<div class="grid"><div class="metric"><small>سعر البيع</small><b>'+money(item.sell||0,item.currency||'SYP')+'</b>'+(item.currency==='USD'&&db.exchangeRate>0?'<small>ما يعادل '+money(sellSyp,'SYP')+'</small>':'')+'</div>'+
- '<div class="metric"><small>سعر الشراء</small><b>'+money(item.buy||0,item.currency||'SYP')+'</b>'+(item.currency==='USD'&&db.exchangeRate>0?'<small>ما يعادل '+money(buySyp,'SYP')+'</small>':'')+'</div></div>'+
- '<p><b>الكمية المتوفرة:</b> '+fmt(item.qty)+' '+esc(item.unit||'قطعة')+'</p><p class="note">العملة المسجلة للمادة: '+currency+'</p>';
 }
 function startItemEdit(index){
  const item=db.items[index];if(!item)return;
@@ -397,7 +372,7 @@ function saveInvoice(){
  if(paid>0)db.cash.push({type:kind==='بيع'?'in':'out',currency:f.currency,amount:paid,date:f.date,party:f.party||'',voucher:'فاتورة '+no,note:'دفعة عند حفظ الفاتورة'});
  db.seq[kind]=(db.seq[kind]||1)+1;save();newInvoice();alert('تم حفظ الفاتورة رقم '+no)
 }
-function showInvoice(id){let x=db.invoices.find(z=>z.id===id);if(!x)return;let cur=x.currency==='USD'?'$':'ل.س';$('#printArea').classList.remove('hidden');$('#printArea').innerHTML='<div class="invoice-head"><div><h2>فاتورة '+esc(x.kind)+'</h2><p>عصام الكريدي</p></div><div><b>رقم الفاتورة: '+esc(x.no)+'</b><p>التاريخ: '+esc(x.date)+'</p></div></div><div class="invoice-meta"><div>الاسم: '+esc(x.party||'—')+'</div><div>العملة: '+esc(x.currency)+'</div>'+'</div><table><thead><tr><th>م</th><th>البيان</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+x.lines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(l.name)+'</td><td>'+fmt(l.qty)+'</td><td>'+esc(l.unit)+'</td><td>'+fmt(l.price)+'</td><td>'+fmt(l.qty*l.price)+'</td></tr>').join('')+'</tbody></table><div class="totals"><span>الإجمالي قبل الحسم: '+fmt(x.subtotal??x.total)+' '+cur+'</span><span>الحسم: '+fmt(x.discount||0)+' '+cur+'</span><span>الإجمالي بعد الحسم: '+fmt(x.total)+' '+cur+'</span><span>المدفوع: '+fmt(x.paid)+' '+cur+'</span><span>المتبقي: '+fmt(x.remaining)+' '+cur+'</span></div><p>ملاحظات: '+esc(x.notes||'—')+'</p><p class="no-print"><button class="primary" onclick="window.print()">طباعة الفاتورة</button></p>';$('#printArea').scrollIntoView({behavior:'smooth'})}
+function showInvoice(id){let x=db.invoices.find(z=>z.id===id);if(!x)return;let cur=x.currency==='USD'?'$':'ل.س';$('#printArea').classList.remove('hidden');$('#printArea').innerHTML='<div class="invoice-head"><div><h2>فاتورة '+esc(x.kind)+'</h2><p>برنامج العصام</p></div><div><b>رقم الفاتورة: '+esc(x.no)+'</b><p>التاريخ: '+esc(x.date)+'</p></div></div><div class="invoice-meta"><div>الاسم: '+esc(x.party||'—')+'</div><div>العملة: '+esc(x.currency)+'</div>'+'</div><table><thead><tr><th>م</th><th>البيان</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+x.lines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(l.name)+'</td><td>'+fmt(l.qty)+'</td><td>'+esc(l.unit)+'</td><td>'+fmt(l.price)+'</td><td>'+fmt(l.qty*l.price)+'</td></tr>').join('')+'</tbody></table><div class="totals"><span>الإجمالي قبل الحسم: '+fmt(x.subtotal??x.total)+' '+cur+'</span><span>الحسم: '+fmt(x.discount||0)+' '+cur+'</span><span>الإجمالي بعد الحسم: '+fmt(x.total)+' '+cur+'</span><span>المدفوع: '+fmt(x.paid)+' '+cur+'</span><span>المتبقي: '+fmt(x.remaining)+' '+cur+'</span></div><p>ملاحظات: '+esc(x.notes||'—')+'</p><p class="no-print"><button class="primary" onclick="window.print()">طباعة الفاتورة</button></p>';$('#printArea').scrollIntoView({behavior:'smooth'})}
 function zeroStock(){
  if(!db.items.length){alert('لا توجد مواد في المستودع.');return}
  if(!confirm('هل أنت متأكد؟ سيتم تصفير كمية جميع المواد في المستودع، مع الاحتفاظ بأسمائها وأسعارها والفواتير.'))return;
@@ -457,10 +432,6 @@ $('#invoiceForm [name=currency]').addEventListener('change',()=>document.querySe
 $('#saveItem').onclick=()=>{let f=Object.fromEntries(new FormData($('#itemForm')));if(!f.name.trim())return alert('أدخل اسم المادة');f.code=String(f.code||'').trim();if(f.code&&db.items.some((x,i)=>String(x.code||'').trim()===f.code&&i!==editingItemIndex))return alert('هذا الكود مسجل لمادة أخرى.');f.qty=+f.qty;f.buy=+f.buy;f.sell=+f.sell;if(editingItemIndex!==null){db.items[editingItemIndex]={...db.items[editingItemIndex],...f};cancelItemEdit();}else{db.items.push(f);$('#itemForm').reset();}save()};
 $('#cancelItemEdit').onclick=cancelItemEdit;
 $('#itemCode').addEventListener('change',()=>{if($('#itemCode').value.trim())fillItemFromBarcode($('#itemCode').value.trim())});
-$('#barcodeLookupSearch').onclick=()=>lookupBarcodePrice($('#barcodeLookupCode').value);
-$('#barcodeLookupCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lookupBarcodePrice(e.target.value)}});
-$('#barcodeLookupCode').addEventListener('change',e=>{if(e.target.value.trim())lookupBarcodePrice(e.target.value)});
-$('#barcodeLookupClear').onclick=()=>{$('#barcodeLookupCode').value='';$('#barcodeLookupResult').textContent='امسح الباركود أو أدخل الكود ثم اضغط «عرض السعر».';$('#barcodeLookupCode').focus()};
 $('#invoiceSearch').addEventListener('input',render);$('#itemSearch').addEventListener('input',render);$('#addLine').onclick=addLine;$('#saveInvoice').onclick=saveInvoice;$('#clearInvoice').onclick=newInvoice;$('#kind').onchange=()=>{refreshNo();document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem);};$('#invoiceForm [name=paid]').oninput=calc;$('#discountType').onchange=calc;$('#discountValue').oninput=calc;
 // الآلة الحاسبة
 let calcCurrent='0', calcStored=null, calcOperator=null, calcFresh=false;
@@ -584,7 +555,7 @@ function requirePasswordOnStartup(){
  const stored=localStorage.getItem('essam_pin');
  box.style.display='flex'; box.classList.remove('hidden');
  if(stored){
-   box.querySelector('h3').textContent='تطبيق عصام الكريدي مقفل';
+   box.querySelector('h3').textContent='تطبيق برنامج العصام مقفل';
    $('#pinUnlock').type='password'; $('#pinUnlock').placeholder='أدخل الرقم السري';
    $('#pinUnlock').value=''; $('#unlockBtn').textContent='فتح التطبيق';
    $('#pinError').textContent='أدخل الرقم السري للمتابعة.';
@@ -617,7 +588,7 @@ window.essamRender=render;
 <button id="openCloud" type="button" style="position:fixed;bottom:14px;left:14px;z-index:1000;background:#16845b;color:#fff">المزامنة السحابية</button>
 <div id="cloudAuth" style="display:none;position:fixed;inset:0;z-index:20000;background:#10243aee;align-items:center;justify-content:center;padding:16px;font-family:Tahoma,Arial,sans-serif">
  <div style="background:white;border-radius:16px;padding:20px;width:min(100%,430px);color:#172536">
-  <h2 style="margin-top:0">عصام الكريدي — الحساب السحابي</h2>
+  <h2 style="margin-top:0">برنامج العصام — الحساب السحابي</h2>
   <p>أنشئ حساباً أو سجّل الدخول لمزامنة بياناتك بين أجهزتك.</p>
   <label style="display:block;margin:10px 0">البريد الإلكتروني<input id="cloudEmail" type="email" autocomplete="email" style="display:block;width:100%;padding:12px;box-sizing:border-box" /></label>
   <label style="display:block;margin:10px 0">كلمة المرور<input id="cloudPassword" type="password" autocomplete="current-password" style="display:block;width:100%;padding:12px;box-sizing:border-box" /></label>
