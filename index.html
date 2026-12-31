@@ -501,7 +501,10 @@ $('#savePayment').onclick=()=>{
  f.party=String(f.party||'').trim();f.note=String(f.note||'').trim();f.amount=Number(f.amount);
  if(!(f.amount>0)||!f.party||!f.date)return alert('أدخل الاسم والمبلغ والتاريخ بشكل صحيح');
  const fingerprint=paymentFingerprint(f),now=Date.now();
- if(fingerprint===lastPaymentFingerprint&&now-lastPaymentAt<10000)return alert('تم منع حفظ دفعة مطابقة قبل لحظات. انتظر 10 ثوانٍ إذا كنت تقصد تسجيل دفعة جديدة بالمعلومات نفسها.');
+ if(fingerprint===lastPaymentFingerprint&&now-lastPaymentAt<10000)return alert('تم منع حفظ الدفعة المكررة قبل لحظات.');
+ // منع تسجيل دفعة مطابقة موجودة مسبقاً، حتى بعد إعادة تحميل الصفحة.
+ const alreadyExists=db.payments.some(p=>paymentFingerprint(p)===fingerprint);
+ if(alreadyExists)return alert('هذه الدفعة مسجلة مسبقاً بنفس الاسم والمبلغ والعملة والتاريخ والبيان. لم يتم حفظها مرة ثانية. إذا كانت دفعة مستقلة، غيّر البيان لتمييزها.');
  paymentSaving=true;button.disabled=true;button.textContent='جارٍ حفظ الدفعة…';
  try{
   f.id='pay_'+now+'_'+Math.random().toString(36).slice(2,7);f.allocations=[];
