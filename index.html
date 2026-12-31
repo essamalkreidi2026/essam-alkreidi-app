@@ -637,6 +637,9 @@ window.essamRender=render;
        if(!window.firebase.firestore)await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
        if(!firebase.apps.length)firebase.initializeApp(cfg);
        auth=firebase.auth();store=firebase.firestore();
+       // تحسين اتصال Firestore على متصفحات الهاتف والشبكات التي تعطل WebChannel.
+       // يجب ضبطه قبل أول قراءة أو كتابة على قاعدة البيانات.
+       try{store.settings({experimentalForceLongPolling:true,useFetchStreams:false});}catch(e){console.warn('Firestore settings:',e);}
        try{await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);}catch(e){}
        auth.onAuthStateChanged(handleAuth);
        return true;
@@ -745,7 +748,7 @@ window.essamRender=render;
      hide();
    }catch(e){
      ready=false;
-     status.textContent='تعذر بدء المزامنة ('+(e.code||'خطأ')+'): '+(e.message||'خطأ غير معروف')+'. بيانات الجهاز لم تُحذف.';
+     status.textContent='تعذر بدء المزامنة ('+(e.code||'خطأ')+'): '+(e.message||'خطأ غير معروف')+'. جرّب تبديل الشبكة أو إيقاف VPN ثم أعد فتح المزامنة. بيانات الجهاز لم تُحذف.';
    }
  }
  async function sign(mode){
