@@ -191,6 +191,8 @@ function syncRecordKey(kind,x){
  if(x.id!==undefined&&x.id!==null)return 'id:'+String(x.id);
  return 'json:'+JSON.stringify(x);
 }
+// إتاحة مفتاح السجل لوحدة المزامنة الموجودة في نطاق JavaScript مستقل
+window.essamSyncRecordKey=syncRecordKey;
 function save(){
  let old={};try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
  db.__deleted=Array.isArray(db.__deleted)?db.__deleted:[];
@@ -580,7 +582,7 @@ window.essamRender=render;
  function cloneData(x){return JSON.parse(JSON.stringify(x||{}));}
  // مفتاح موحّد للسجل: يجب أن يطابق المفتاح الذي تُنشأ به علامات الحذف
  // محلياً، وإلا قد تعود الدفعات/الحركات المحذوفة عند دمج بيانات الجهازين.
- function recordKey(kind,x){ return syncRecordKey(kind,x); }
+ function recordKey(kind,x){ return window.essamSyncRecordKey(kind,x); }
  function mergeRecords(kind,local,cloud){
    const map=new Map();
    (cloud||[]).forEach(x=>map.set(recordKey(kind,x),x));
