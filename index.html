@@ -189,8 +189,9 @@ function syncRecordKey(kind,x){
  if(!x||typeof x!=='object')return JSON.stringify(x);
  if(kind==='items'){const c=String(x.code||'').trim().toLowerCase();return c?'code:'+c:'name:'+String(x.name||'').trim().toLowerCase()}
  if(x.id!==undefined&&x.id!==null)return 'id:'+String(x.id);
- return 'json:'+JSON.stringify(x);
+ return 'record:'+JSON.stringify(x);
 }
+function paymentIdentity(p){return JSON.stringify([String(p.kind||''),String(p.party||'').trim().replace(/\s+/g,' ').toLowerCase(),Number(p.amount||0),String(p.currency||''),String(p.date||''),String(p.note||'').trim()]);}
 function markSyncDeleted(kind,record){
  if(!record)return;
  db.__deleted=Array.isArray(db.__deleted)?db.__deleted:[];
@@ -385,6 +386,7 @@ function removeCash(index){
  if(!movement)return;
  const label=movement.type==='in'?'الوارد':movement.type==='opening'?'الرصيد الافتتاحي':'الصادر';
  if(!confirm('هل تريد حذف حركة '+label+' بمبلغ '+fmt(movement.amount)+'؟ سيتم تحديث رصيد الصندوق تلقائياً.'))return;
+ markSyncDeleted('cash',movement);
  db.cash.splice(index,1);
  save();
 }
@@ -392,12 +394,14 @@ function removeItem(index){
  const item=db.items[index];
  if(!item)return;
  if(!confirm('هل تريد حذف المادة «'+item.name+'» من قائمة المواد؟ لن تتأثر الفواتير المحفوظة سابقاً.'))return;
+ markSyncDeleted('items',item);
  db.items.splice(index,1);
  save();
 }
 function removeInvoice(id){const x=db.invoices.find(z=>z.id===id);if(!x||!confirm('حذف الفاتورة؟ سيتم عكس أثر المخزون وحذف حركة الدفعة المسجلة معها إن وجدت. لن يُعاد استخدام رقمها.'))return;
  if(x.stockApplied){(x.lines||[]).forEach(l=>{const it=db.items.find(z=>(l.code&&String(z.code||'')===l.code)||z.name===l.name);if(it)it.qty=Math.max(0,Number(it.qty||0)+(x.kind==='بيع'?Number(l.qty): -Number(l.qty)));});}
- if(x.cashApplied)db.cash=db.cash.filter(c=>!(c.voucher==='فاتورة '+x.no&&c.party===(x.party||'')&&c.date===x.date&&Number(c.amount)===Number(x.paid)));
+ if(x.cashApplied){db.cash.filter(c=>c.voucher==='فاتورة '+x.no&&c.party===(x.party||'')&&c.date===x.date&&Number(c.amount)===Number(x.paid)).forEach(c=>markSyncDeleted('cash',c));db.cash=db.cash.filter(c=>!(c.voucher==='فاتورة '+x.no&&c.party===(x.party||'')&&c.date===x.date&&Number(c.amount)===Number(x.paid)));}
+ markSyncDeleted('invoices',x);
  db.invoices=db.invoices.filter(z=>z.id!==id);save()}
 function render(){ if($('#exchangeRate'))$('#exchangeRate').value=db.exchangeRate||'';if($('#rateInfo'))$('#rateInfo').textContent=db.exchangeRate>0?'سعر الصرف المعتمد حالياً: 1 دولار = '+fmt(db.exchangeRate)+' ل.س. تغيير السعر يؤثر على التحويلات الجديدة وعرض المكافئ فقط، ولا يغيّر الفواتير المحفوظة.':'لم يتم تحديد سعر صرف بعد.'; $('#knownMaterials').innerHTML=db.items.map(x=>'<option value="'+esc(x.name)+'"></option>').join('');let bal=c=>db.cash.filter(x=>x.currency===c).reduce((s,x)=>s+(x.type==='out'?-1:1)*x.amount,0);$('#balanceSyp').textContent=fmt(bal('SYP'))+' ل.س';$('#balanceUsd').textContent=fmt(bal('USD'))+' $';
 $('#cashRows').innerHTML=db.cash.length
@@ -482,12 +486,13 @@ function renderAccounts(){
  $('#paymentRows').innerHTML=db.payments.length?'<table><tr><th>التاريخ</th><th>النوع</th><th>الاسم</th><th>المبلغ</th><th>العملة</th><th>إجراء</th></tr>'+db.payments.map((p,i)=>({p,i})).reverse().map(({p,i})=>'<tr><td>'+esc(p.date)+'</td><td>'+esc(p.kind==='بيع'?'دفعة زبون':'دفعة مورد')+'</td><td>'+esc(p.party)+'</td><td>'+fmt(p.amount)+'</td><td>'+esc(p.currency)+'</td><td><button type="button" class="danger" data-payment-del="'+i+'">حذف</button></td></tr>').join('')+'</table>':'لا توجد دفعات مسجلة';
  document.querySelectorAll('[data-payment-del]').forEach(b=>b.onclick=()=>removePayment(+b.dataset.paymentDel));
  $('#closingRows').innerHTML=db.closings.length?'<table><tr><th>التاريخ</th><th>رصيد الليرة</th><th>رصيد الدولار</th><th>ملاحظة</th><th>إجراء</th></tr>'+db.closings.map((c,i)=>({c,i})).reverse().map(({c,i})=>'<tr><td>'+esc(c.date)+'</td><td>'+fmt(c.syp)+'</td><td>'+fmt(c.usd)+'</td><td>'+esc(c.note||'')+'</td><td><button type="button" class="danger" data-closing-del="'+i+'">حذف</button></td></tr>').join('')+'</table>':'لا توجد إغلاقات محفوظة';
- document.querySelectorAll('[data-closing-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.closingDel;if(confirm('هل تريد حذف إغلاق هذا اليوم؟')){db.closings.splice(i,1);save();renderAccounts();}});
+ document.querySelectorAll('[data-closing-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.closingDel;if(confirm('هل تريد حذف إغلاق هذا اليوم؟')){markSyncDeleted('closings',db.closings[i]);db.closings.splice(i,1);save();renderAccounts();}});
 }
-$('#clearCustomerPayments').onclick=()=>{const customerPayments=db.payments.filter(p=>p.kind==='بيع');if(!customerPayments.length)return alert('لا توجد دفعات زبائن لتصفيرها.');if(!confirm('هل أنت متأكد من تصفير جميع دفعات الزبائن؟ سيتم حذف حركاتها من الصندوق وإرجاع المبالغ الموزعة إلى أرصدة الفواتير. دفعات الموردين ستبقى كما هي.'))return;let legacy=false;customerPayments.forEach(p=>{if(Array.isArray(p.allocations)){p.allocations.forEach(a=>{const inv=db.invoices.find(x=>x.no===a.no&&x.kind===a.kind&&x.party===p.party);if(inv){inv.paid=Math.max(0,Number(inv.paid||0)-Number(a.amount||0));inv.remaining=Number(inv.remaining||0)+Number(a.amount||0);}});}else{legacy=true;}db.cash=db.cash.filter(x=>p.id?x.paymentId!==p.id:!(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount)));});db.payments=db.payments.filter(p=>p.kind!=='بيع');save();render();renderAccounts();alert(legacy?'تم حذف دفعات الزبائن وحركاتها من الصندوق. بعض الدفعات القديمة لا تحتوي تفاصيل توزيعها، لذلك لم تتغير أرصدة فواتيرها.':'تم تصفير جميع دفعات الزبائن وتحديث الصندوق وأرصدة الفواتير.');};
+$('#clearCustomerPayments').onclick=()=>{const customerPayments=db.payments.filter(p=>p.kind==='بيع');if(!customerPayments.length)return alert('لا توجد دفعات زبائن لتصفيرها.');if(!confirm('هل أنت متأكد من تصفير جميع دفعات الزبائن؟ سيتم حذف حركاتها من الصندوق وإرجاع المبالغ الموزعة إلى أرصدة الفواتير. دفعات الموردين ستبقى كما هي.'))return;let legacy=false;customerPayments.forEach(p=>{markSyncDeleted('payments',p);db.__deleted.push('payments:fp:'+paymentIdentity(p));db.cash.filter(x=>p.id?x.paymentId===p.id:(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount))).forEach(x=>markSyncDeleted('cash',x));if(Array.isArray(p.allocations)){p.allocations.forEach(a=>{const inv=db.invoices.find(x=>x.no===a.no&&x.kind===a.kind&&x.party===p.party);if(inv){inv.paid=Math.max(0,Number(inv.paid||0)-Number(a.amount||0));inv.remaining=Number(inv.remaining||0)+Number(a.amount||0);}});}else{legacy=true;}db.cash=db.cash.filter(x=>p.id?x.paymentId!==p.id:!(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount)));});db.payments=db.payments.filter(p=>p.kind!=='بيع');save();render();renderAccounts();alert(legacy?'تم حذف دفعات الزبائن وحركاتها من الصندوق. بعض الدفعات القديمة لا تحتوي تفاصيل توزيعها، لذلك لم تتغير أرصدة فواتيرها.':'تم تصفير جميع دفعات الزبائن وتحديث الصندوق وأرصدة الفواتير.');};
 function removePayment(i){const p=db.payments[i];if(!p||!confirm('هل تريد حذف هذه الدفعة؟ سيتم حذف حركتها المقابلة من الصندوق أيضاً، ولن تعود بعد المزامنة.'))return;let legacy=!Array.isArray(p.allocations);if(!legacy){p.allocations.forEach(a=>{const inv=db.invoices.find(x=>x.no===a.no&&x.kind===a.kind&&x.party===p.party);if(inv){inv.paid=Math.max(0,Number(inv.paid||0)-Number(a.amount||0));inv.remaining=Number(inv.remaining||0)+Number(a.amount||0);}});}
  // سجّل الحذف كعلامة مزامنة صريحة قبل إزالة السجل حتى لا يعيده الجهاز الآخر.
  markSyncDeleted('payments',p);
+ db.__deleted.push('payments:fp:'+paymentIdentity(p));
  const removedCash=db.cash.filter(x=>p.id?x.paymentId===p.id:(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount)));
  removedCash.forEach(x=>markSyncDeleted('cash',x));
  db.cash=db.cash.filter(x=>p.id?x.paymentId!==p.id:!(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount)));
@@ -534,6 +539,8 @@ $('#reviewDuplicatePayments').onclick=()=>{
   if(!confirm(details))continue;
   for(const item of extra){
    const p=item.p;
+   markSyncDeleted('payments',p);db.__deleted.push('payments:fp:'+paymentIdentity(p));
+   db.cash.filter(c=>c.paymentId===p.id).forEach(c=>markSyncDeleted('cash',c));
    if(Array.isArray(p.allocations))p.allocations.forEach(a=>{const inv=db.invoices.find(x=>x.no===a.no&&x.kind===a.kind&&String(x.party||'').trim()===String(p.party||'').trim());if(inv){const amount=Number(a.amount||0);inv.paid=Math.max(0,Number(inv.paid||0)-amount);inv.remaining=Number(inv.remaining||0)+amount;}});
    db.cash=db.cash.filter(c=>c.paymentId!==p.id);
    const at=db.payments.findIndex(x=>x.id===p.id);if(at>=0)db.payments.splice(at,1);else{const fallback=db.payments.indexOf(p);if(fallback>=0)db.payments.splice(fallback,1);}
@@ -667,6 +674,7 @@ window.essamRender=render;
      (cloud[k]||[]).forEach(x=>map.set(k+':'+recordKey(k,x),x));
      (local[k]||[]).forEach(x=>map.set(k+':'+recordKey(k,x),x));
      out[k]=Array.from(map.entries()).filter(([key])=>!deleted.includes(key)).map(([,value])=>value);
+     if(k==='payments'){const seen=new Set();out[k]=out[k].filter(p=>{const fp='payments:fp:'+paymentIdentity(p);if(deleted.includes(fp))return false;const id=paymentIdentity(p);if(seen.has(id))return false;seen.add(id);return true;});}
    });
    out.seq={...(cloud.seq||{}),...(local.seq||{})};
    const localRateTime=Number(local.exchangeRateUpdatedAt)||0;
