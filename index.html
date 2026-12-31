@@ -4,13 +4,13 @@
  <link rel="manifest" href="manifest.webmanifest">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10243a">
-<title>برنامج العصام</title>
+<title>عصام الكريدي</title>
 <style>
 :root{--navy:#10243a;--green:#16845b;--bg:#f3f6f8;--line:#dce4e9}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:#172536}
 header{background:var(--navy);color:#fff;padding:20px;border-radius:0 0 20px 20px}header h1{margin:0 0 5px}
 main{max-width:950px;margin:auto;padding:14px}.tabs{display:flex;gap:7px;overflow:auto;padding:12px 0}
-button{border:1px solid #b8c9d2;border-radius:9px;padding:11px 14px;background:#d7e3e9;color:#10243a;font-weight:bold;cursor:pointer;opacity:1;transition:background .15s,transform .15s}button:hover{background:#c5d8e1}button:active{transform:scale(.98)}button:disabled{background:#b9c5cb!important;color:#40515b!important;opacity:1!important;cursor:wait}.danger{background:#b83232!important;color:#fff!important;border-color:#982727!important}.danger:hover{background:#982727!important}.menu-link{display:inline-block;text-decoration:none;border-radius:9px;padding:11px 14px;background:#16845b;color:#fff;font-weight:bold;white-space:nowrap}
+button{border:0;border-radius:9px;padding:11px 14px;background:#e4ecef;color:var(--navy);font-weight:bold;cursor:pointer}.menu-link{display:inline-block;text-decoration:none;border-radius:9px;padding:11px 14px;background:#16845b;color:#fff;font-weight:bold;white-space:nowrap}
 button.primary{background:var(--green);color:white}.tabs button.active{background:var(--navy);color:white}
 .panel,.metric{background:white;border-radius:14px;padding:15px;box-shadow:0 2px 12px #10243a0c;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric small{display:block;color:#718096}.metric b{display:block;font-size:20px;margin-top:7px}
@@ -41,7 +41,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 
 </head>
 <body>
-<header><h1>برنامج العصام</h1><div>المحاسبة والمبيعات والمشتريات والمستودع</div></header>
+<header><h1>عصام الكريدي</h1><div>المحاسبة والمبيعات والمشتريات والمستودع</div></header>
 <main>
 <div class="grid">
 <div class="metric"><small>رصيد الليرة السورية</small><b id="balanceSyp">0</b></div>
@@ -70,7 +70,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 <p><button class="primary" id="saveCash">حفظ الحركة</button></p><div id="cashRows" class="tablewrap"></div>
 </section>
 <section id="items" class="page panel">
-<h3>إضافة مادة للمستودع</h3><div class="metric" style="border:2px solid #16845b;background:#eef7f2"><small>إجمالي عدد المواد المسجلة في المستودع</small><b id="itemsCount" style="font-size:28px;color:#16845b">0</b></div>
+<h3>إضافة مادة للمستودع</h3>
 <div class="rate-box">
  <h4 style="margin:0 0 8px">سعر صرف الدولار اليوم</h4>
  <form id="rateForm"><label>سعر 1 دولار بالليرة السورية<input id="exchangeRate" name="rate" type="number" min="0.000001" step="any" placeholder="مثال: 12000" required></label><button type="button" class="primary" id="saveRate">حفظ سعر الصرف</button></form>
@@ -120,12 +120,12 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;
 <div class="grid"><div class="metric"><small>ديون الزبائن (تقريبي حسب الفواتير)</small><b id="customerDebt">0</b></div><div class="metric"><small>مستحقات الموردين</small><b id="supplierDebt">0</b></div><div class="metric"><small>صافي ربح الفواتير المحسوب</small><b id="profitTotal">0</b></div></div>
 <h4>تسجيل دفعة زبون أو مورد</h4>
 <form id="paymentForm"><label>نوع الحساب<select name="kind"><option value="بيع">زبون (تسديد دين)</option><option value="شراء">مورد (تسديد مستحقات)</option></select></label><label>الاسم<input name="party" required></label><label>المبلغ<input name="amount" type="number" min="0.01" step="any" required></label><label>العملة<select name="currency"><option value="SYP">ليرة سورية</option><option value="USD">دولار</option></select></label><label>التاريخ<input name="date" type="date" required></label><label>ملاحظة<input name="note"></label></form>
-<p><button class="primary" id="savePayment">حفظ الدفعة</button> <button type="button" class="danger" id="clearCustomerPayments" style="display:inline-block;visibility:visible;opacity:1">تصفير جميع دفعات الزبائن</button> <button type="button" class="danger" id="reviewDuplicatePayments">مراجعة الدفعات المكررة</button></p><div id="paymentRows" class="tablewrap"></div>
+<p><button class="primary" id="savePayment">حفظ الدفعة</button></p><div id="paymentRows" class="tablewrap"></div>
 <h4>كشف حساب زبون / مورد</h4><form id="statementForm"><label>الاسم<input name="party" required></label></form><p class="note">سيظهر كشف الحساب بالليرة السورية والدولار معاً، كل عملة برصيد مستقل.</p><p><button id="showStatement">عرض كشف الحساب</button> <button id="exportReport">تصدير تقرير CSV</button> <button id="printReport">طباعة التقرير / PDF</button></p><div id="statementRows" class="tablewrap"></div>
 <h4>إغلاق الصندوق اليومي</h4><form id="closeForm"><label>التاريخ<input name="date" type="date" required></label><label>ملاحظة<input name="note"></label></form><p><button class="primary" id="closeDay">حفظ إغلاق اليوم</button></p><div id="closingRows" class="tablewrap"></div>
 <h4>قفل التطبيق برقم سري</h4><form id="pinForm"><label>رقم سري جديد (4 أرقام على الأقل)<input name="pin" type="password" inputmode="numeric" minlength="4" required></label></form><p><button type="button" id="setPin">تعيين / تغيير الرقم السري</button> <button type="button" id="lockNow">قفل التطبيق الآن</button></p><p class="note">القفل محلي على هذا المتصفح؛ لا تنسَ الرقم السري.</p>
 </section>
-<div id="pinOverlay" class="hidden" style="position:fixed;inset:0;background:#10243a;z-index:10000;display:none;align-items:center;justify-content:center;padding:20px"><div style="background:white;padding:22px;border-radius:14px;width:min(100%,360px)"><h3>تطبيق برنامج العصام مقفل</h3><input id="pinUnlock" type="password" inputmode="numeric" placeholder="أدخل الرقم السري"><button class="primary" id="unlockBtn" style="width:100%;margin-top:10px">فتح التطبيق</button><p id="pinError" class="note"></p></div></div>
+<div id="pinOverlay" class="hidden" style="position:fixed;inset:0;background:#10243a;z-index:10000;display:none;align-items:center;justify-content:center;padding:20px"><div style="background:white;padding:22px;border-radius:14px;width:min(100%,360px)"><h3>تطبيق عصام الكريدي مقفل</h3><input id="pinUnlock" type="password" inputmode="numeric" placeholder="أدخل الرقم السري"><button class="primary" id="unlockBtn" style="width:100%;margin-top:10px">فتح التطبيق</button><p id="pinError" class="note"></p></div></div>
 <section id="calculator" class="page panel">
 <h3>الآلة الحاسبة</h3>
 <p class="note">آلة حاسبة بسيطة للجمع والطرح والضرب والقسمة، ويمكن استخدامها أثناء تسجيل الحسابات.</p>
@@ -189,18 +189,10 @@ function syncRecordKey(kind,x){
  if(!x||typeof x!=='object')return JSON.stringify(x);
  if(kind==='items'){const c=String(x.code||'').trim().toLowerCase();return c?'code:'+c:'name:'+String(x.name||'').trim().toLowerCase()}
  if(x.id!==undefined&&x.id!==null)return 'id:'+String(x.id);
- return 'record:'+JSON.stringify(x);
-}
-function paymentIdentity(p){return JSON.stringify([String(p.kind||''),String(p.party||'').trim().replace(/\s+/g,' ').toLowerCase(),Number(p.amount||0),String(p.currency||''),String(p.date||''),String(p.note||'').trim()]);}
-function markSyncDeleted(kind,record){
- if(!record)return;
- db.__deleted=Array.isArray(db.__deleted)?db.__deleted:[];
- const key=kind+':'+syncRecordKey(kind,record);
- if(!db.__deleted.includes(key))db.__deleted.push(key);
+ return 'json:'+JSON.stringify(x);
 }
 function save(){
  let old={};try{old=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
- if(Number(db.exchangeRate)!==Number(old.exchangeRate))db.exchangeRateUpdatedAt=Date.now();
  db.__deleted=Array.isArray(db.__deleted)?db.__deleted:[];
  ['items','invoices','cash','payments','closings'].forEach(k=>{
    const now=new Set((db[k]||[]).map(x=>k+':'+syncRecordKey(k,x)));
@@ -373,7 +365,7 @@ function saveInvoice(){
  if(paid>0)db.cash.push({type:kind==='بيع'?'in':'out',currency:f.currency,amount:paid,date:f.date,party:f.party||'',voucher:'فاتورة '+no,note:'دفعة عند حفظ الفاتورة'});
  db.seq[kind]=(db.seq[kind]||1)+1;save();newInvoice();alert('تم حفظ الفاتورة رقم '+no)
 }
-function showInvoice(id){let x=db.invoices.find(z=>z.id===id);if(!x)return;let cur=x.currency==='USD'?'$':'ل.س';$('#printArea').classList.remove('hidden');$('#printArea').innerHTML='<div class="invoice-head"><div><h2>فاتورة '+esc(x.kind)+'</h2><p>برنامج العصام</p></div><div><b>رقم الفاتورة: '+esc(x.no)+'</b><p>التاريخ: '+esc(x.date)+'</p></div></div><div class="invoice-meta"><div>الاسم: '+esc(x.party||'—')+'</div><div>العملة: '+esc(x.currency)+'</div>'+'</div><table><thead><tr><th>م</th><th>البيان</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+x.lines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(l.name)+'</td><td>'+fmt(l.qty)+'</td><td>'+esc(l.unit)+'</td><td>'+fmt(l.price)+'</td><td>'+fmt(l.qty*l.price)+'</td></tr>').join('')+'</tbody></table><div class="totals"><span>الإجمالي قبل الحسم: '+fmt(x.subtotal??x.total)+' '+cur+'</span><span>الحسم: '+fmt(x.discount||0)+' '+cur+'</span><span>الإجمالي بعد الحسم: '+fmt(x.total)+' '+cur+'</span><span>المدفوع: '+fmt(x.paid)+' '+cur+'</span><span>المتبقي: '+fmt(x.remaining)+' '+cur+'</span></div><p>ملاحظات: '+esc(x.notes||'—')+'</p><p class="no-print"><button class="primary" onclick="window.print()">طباعة الفاتورة</button></p>';$('#printArea').scrollIntoView({behavior:'smooth'})}
+function showInvoice(id){let x=db.invoices.find(z=>z.id===id);if(!x)return;let cur=x.currency==='USD'?'$':'ل.س';$('#printArea').classList.remove('hidden');$('#printArea').innerHTML='<div class="invoice-head"><div><h2>فاتورة '+esc(x.kind)+'</h2><p>عصام الكريدي</p></div><div><b>رقم الفاتورة: '+esc(x.no)+'</b><p>التاريخ: '+esc(x.date)+'</p></div></div><div class="invoice-meta"><div>الاسم: '+esc(x.party||'—')+'</div><div>العملة: '+esc(x.currency)+'</div>'+'</div><table><thead><tr><th>م</th><th>البيان</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>'+x.lines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(l.name)+'</td><td>'+fmt(l.qty)+'</td><td>'+esc(l.unit)+'</td><td>'+fmt(l.price)+'</td><td>'+fmt(l.qty*l.price)+'</td></tr>').join('')+'</tbody></table><div class="totals"><span>الإجمالي قبل الحسم: '+fmt(x.subtotal??x.total)+' '+cur+'</span><span>الحسم: '+fmt(x.discount||0)+' '+cur+'</span><span>الإجمالي بعد الحسم: '+fmt(x.total)+' '+cur+'</span><span>المدفوع: '+fmt(x.paid)+' '+cur+'</span><span>المتبقي: '+fmt(x.remaining)+' '+cur+'</span></div><p>ملاحظات: '+esc(x.notes||'—')+'</p><p class="no-print"><button class="primary" onclick="window.print()">طباعة الفاتورة</button></p>';$('#printArea').scrollIntoView({behavior:'smooth'})}
 function zeroStock(){
  if(!db.items.length){alert('لا توجد مواد في المستودع.');return}
  if(!confirm('هل أنت متأكد؟ سيتم تصفير كمية جميع المواد في المستودع، مع الاحتفاظ بأسمائها وأسعارها والفواتير.'))return;
@@ -386,7 +378,6 @@ function removeCash(index){
  if(!movement)return;
  const label=movement.type==='in'?'الوارد':movement.type==='opening'?'الرصيد الافتتاحي':'الصادر';
  if(!confirm('هل تريد حذف حركة '+label+' بمبلغ '+fmt(movement.amount)+'؟ سيتم تحديث رصيد الصندوق تلقائياً.'))return;
- markSyncDeleted('cash',movement);
  db.cash.splice(index,1);
  save();
 }
@@ -394,14 +385,12 @@ function removeItem(index){
  const item=db.items[index];
  if(!item)return;
  if(!confirm('هل تريد حذف المادة «'+item.name+'» من قائمة المواد؟ لن تتأثر الفواتير المحفوظة سابقاً.'))return;
- markSyncDeleted('items',item);
  db.items.splice(index,1);
  save();
 }
 function removeInvoice(id){const x=db.invoices.find(z=>z.id===id);if(!x||!confirm('حذف الفاتورة؟ سيتم عكس أثر المخزون وحذف حركة الدفعة المسجلة معها إن وجدت. لن يُعاد استخدام رقمها.'))return;
  if(x.stockApplied){(x.lines||[]).forEach(l=>{const it=db.items.find(z=>(l.code&&String(z.code||'')===l.code)||z.name===l.name);if(it)it.qty=Math.max(0,Number(it.qty||0)+(x.kind==='بيع'?Number(l.qty): -Number(l.qty)));});}
- if(x.cashApplied){db.cash.filter(c=>c.voucher==='فاتورة '+x.no&&c.party===(x.party||'')&&c.date===x.date&&Number(c.amount)===Number(x.paid)).forEach(c=>markSyncDeleted('cash',c));db.cash=db.cash.filter(c=>!(c.voucher==='فاتورة '+x.no&&c.party===(x.party||'')&&c.date===x.date&&Number(c.amount)===Number(x.paid)));}
- markSyncDeleted('invoices',x);
+ if(x.cashApplied)db.cash=db.cash.filter(c=>!(c.voucher==='فاتورة '+x.no&&c.party===(x.party||'')&&c.date===x.date&&Number(c.amount)===Number(x.paid)));
  db.invoices=db.invoices.filter(z=>z.id!==id);save()}
 function render(){ if($('#exchangeRate'))$('#exchangeRate').value=db.exchangeRate||'';if($('#rateInfo'))$('#rateInfo').textContent=db.exchangeRate>0?'سعر الصرف المعتمد حالياً: 1 دولار = '+fmt(db.exchangeRate)+' ل.س. تغيير السعر يؤثر على التحويلات الجديدة وعرض المكافئ فقط، ولا يغيّر الفواتير المحفوظة.':'لم يتم تحديد سعر صرف بعد.'; $('#knownMaterials').innerHTML=db.items.map(x=>'<option value="'+esc(x.name)+'"></option>').join('');let bal=c=>db.cash.filter(x=>x.currency===c).reduce((s,x)=>s+(x.type==='out'?-1:1)*x.amount,0);$('#balanceSyp').textContent=fmt(bal('SYP'))+' ل.س';$('#balanceUsd').textContent=fmt(bal('USD'))+' $';
 $('#cashRows').innerHTML=db.cash.length
@@ -409,7 +398,6 @@ $('#cashRows').innerHTML=db.cash.length
  : 'لا توجد حركات';
 document.querySelectorAll('[data-cash-del]').forEach(b=>b.onclick=()=>removeCash(+b.dataset.cashDel));
 const itemQuery=($('#itemSearch')?.value||'').trim().toLocaleLowerCase();
-$('#itemsCount').textContent=db.items.length;
 const visibleItems=db.items.map((x,i)=>({x,i})).filter(({x})=>
  String(x.name||'').toLocaleLowerCase().includes(itemQuery) ||
  String(x.code||'').toLocaleLowerCase().includes(itemQuery)
@@ -483,73 +471,10 @@ function renderAccounts(){
  const debts={بيع:0,شراء:0};db.invoices.forEach(x=>{debts[x.kind]=(debts[x.kind]||0)+Number(x.remaining||0)});
  $('#customerDebt').textContent=fmt(debts.بيع)+' (حسب عملات الفواتير)';$('#supplierDebt').textContent=fmt(debts.شراء)+' (حسب عملات الفواتير)';
  let profit=0;db.invoices.filter(x=>x.kind==='بيع').forEach(x=>(x.lines||[]).forEach(l=>{let cost=Number(l.cost||0);let rate=x.exchangeRate||db.exchangeRate||0;if((l.itemCurrency||x.currency)!==x.currency&&rate>0)cost=(l.itemCurrency==='USD'?cost*rate:cost/rate);profit+=(Number(l.price)-cost)*Number(l.qty||0)}));$('#profitTotal').textContent=fmt(profit)+' (عملة مختلطة؛ راجع تفاصيل التكلفة)';
- $('#paymentRows').innerHTML=db.payments.length?'<table><tr><th>التاريخ</th><th>النوع</th><th>الاسم</th><th>المبلغ</th><th>العملة</th><th>إجراء</th></tr>'+db.payments.map((p,i)=>({p,i})).reverse().map(({p,i})=>'<tr><td>'+esc(p.date)+'</td><td>'+esc(p.kind==='بيع'?'دفعة زبون':'دفعة مورد')+'</td><td>'+esc(p.party)+'</td><td>'+fmt(p.amount)+'</td><td>'+esc(p.currency)+'</td><td><button type="button" class="danger" data-payment-del="'+i+'">حذف</button></td></tr>').join('')+'</table>':'لا توجد دفعات مسجلة';
- document.querySelectorAll('[data-payment-del]').forEach(b=>b.onclick=()=>removePayment(+b.dataset.paymentDel));
- $('#closingRows').innerHTML=db.closings.length?'<table><tr><th>التاريخ</th><th>رصيد الليرة</th><th>رصيد الدولار</th><th>ملاحظة</th><th>إجراء</th></tr>'+db.closings.map((c,i)=>({c,i})).reverse().map(({c,i})=>'<tr><td>'+esc(c.date)+'</td><td>'+fmt(c.syp)+'</td><td>'+fmt(c.usd)+'</td><td>'+esc(c.note||'')+'</td><td><button type="button" class="danger" data-closing-del="'+i+'">حذف</button></td></tr>').join('')+'</table>':'لا توجد إغلاقات محفوظة';
- document.querySelectorAll('[data-closing-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.closingDel;if(confirm('هل تريد حذف إغلاق هذا اليوم؟')){markSyncDeleted('closings',db.closings[i]);db.closings.splice(i,1);save();renderAccounts();}});
+ $('#paymentRows').innerHTML=db.payments.length?'<table><tr><th>التاريخ</th><th>النوع</th><th>الاسم</th><th>المبلغ</th><th>العملة</th></tr>'+db.payments.slice().reverse().map(p=>'<tr><td>'+esc(p.date)+'</td><td>'+esc(p.kind==='بيع'?'دفعة زبون':'دفعة مورد')+'</td><td>'+esc(p.party)+'</td><td>'+fmt(p.amount)+'</td><td>'+esc(p.currency)+'</td></tr>').join('')+'</table>':'لا توجد دفعات مسجلة';
+ $('#closingRows').innerHTML=db.closings.length?'<table><tr><th>التاريخ</th><th>رصيد الليرة</th><th>رصيد الدولار</th><th>ملاحظة</th></tr>'+db.closings.slice().reverse().map(c=>'<tr><td>'+esc(c.date)+'</td><td>'+fmt(c.syp)+'</td><td>'+fmt(c.usd)+'</td><td>'+esc(c.note||'')+'</td></tr>').join('')+'</table>':'لا توجد إغلاقات محفوظة';
 }
-$('#clearCustomerPayments').onclick=()=>{const customerPayments=db.payments.filter(p=>p.kind==='بيع');if(!customerPayments.length)return alert('لا توجد دفعات زبائن لتصفيرها.');if(!confirm('هل أنت متأكد من تصفير جميع دفعات الزبائن؟ سيتم حذف حركاتها من الصندوق وإرجاع المبالغ الموزعة إلى أرصدة الفواتير. دفعات الموردين ستبقى كما هي.'))return;let legacy=false;customerPayments.forEach(p=>{markSyncDeleted('payments',p);db.__deleted.push('payments:fp:'+paymentIdentity(p));db.cash.filter(x=>p.id?x.paymentId===p.id:(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount))).forEach(x=>markSyncDeleted('cash',x));if(Array.isArray(p.allocations)){p.allocations.forEach(a=>{const inv=db.invoices.find(x=>x.no===a.no&&x.kind===a.kind&&x.party===p.party);if(inv){inv.paid=Math.max(0,Number(inv.paid||0)-Number(a.amount||0));inv.remaining=Number(inv.remaining||0)+Number(a.amount||0);}});}else{legacy=true;}db.cash=db.cash.filter(x=>p.id?x.paymentId!==p.id:!(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount)));});db.payments=db.payments.filter(p=>p.kind!=='بيع');save();render();renderAccounts();alert(legacy?'تم حذف دفعات الزبائن وحركاتها من الصندوق. بعض الدفعات القديمة لا تحتوي تفاصيل توزيعها، لذلك لم تتغير أرصدة فواتيرها.':'تم تصفير جميع دفعات الزبائن وتحديث الصندوق وأرصدة الفواتير.');};
-function removePayment(i){const p=db.payments[i];if(!p||!confirm('هل تريد حذف هذه الدفعة؟ سيتم حذف حركتها المقابلة من الصندوق أيضاً، ولن تعود بعد المزامنة.'))return;let legacy=!Array.isArray(p.allocations);if(!legacy){p.allocations.forEach(a=>{const inv=db.invoices.find(x=>x.no===a.no&&x.kind===a.kind&&x.party===p.party);if(inv){inv.paid=Math.max(0,Number(inv.paid||0)-Number(a.amount||0));inv.remaining=Number(inv.remaining||0)+Number(a.amount||0);}});}
- // سجّل الحذف كعلامة مزامنة صريحة قبل إزالة السجل حتى لا يعيده الجهاز الآخر.
- markSyncDeleted('payments',p);
- db.__deleted.push('payments:fp:'+paymentIdentity(p));
- const removedCash=db.cash.filter(x=>p.id?x.paymentId===p.id:(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount)));
- removedCash.forEach(x=>markSyncDeleted('cash',x));
- db.cash=db.cash.filter(x=>p.id?x.paymentId!==p.id:!(x.voucher==='تسديد دين'&&x.date===p.date&&x.party===p.party&&x.currency===p.currency&&Number(x.amount)===Number(p.amount)));
- db.payments.splice(i,1);save();render();renderAccounts();if(legacy)alert('حُذفت الدفعة وحركتها من الصندوق. هذه دفعة قديمة ولا تحتوي تفاصيل توزيعها على الفواتير، لذلك لم تتغير أرصدة الفواتير.');}
-let paymentSaving=false,lastPaymentFingerprint='',lastPaymentAt=0;
-function paymentFingerprint(p){return JSON.stringify([p.kind,String(p.party||'').trim().replace(/\s+/g,' ').toLowerCase(),Number(p.amount),p.currency,p.date,String(p.note||'').trim()]);}
-$('#savePayment').onclick=()=>{
- const button=$('#savePayment');
- if(paymentSaving)return;
- const f=Object.fromEntries(new FormData($('#paymentForm')));
- f.party=String(f.party||'').trim();f.note=String(f.note||'').trim();f.amount=Number(f.amount);
- if(!(f.amount>0)||!f.party||!f.date)return alert('أدخل الاسم والمبلغ والتاريخ بشكل صحيح');
- const fingerprint=paymentFingerprint(f),now=Date.now();
- if(fingerprint===lastPaymentFingerprint&&now-lastPaymentAt<10000)return alert('تم منع حفظ الدفعة المكررة قبل لحظات.');
- // منع تسجيل دفعة مطابقة موجودة مسبقاً، حتى بعد إعادة تحميل الصفحة.
- const alreadyExists=db.payments.some(p=>paymentFingerprint(p)===fingerprint);
- if(alreadyExists)return alert('هذه الدفعة مسجلة مسبقاً بنفس الاسم والمبلغ والعملة والتاريخ والبيان. لم يتم حفظها مرة ثانية. إذا كانت دفعة مستقلة، غيّر البيان لتمييزها.');
- paymentSaving=true;button.disabled=true;button.textContent='جارٍ حفظ الدفعة…';
- try{
-  f.id='pay_'+now+'_'+Math.random().toString(36).slice(2,7);f.allocations=[];
-  db.payments.push(f);
-  db.cash.push({paymentId:f.id,type:f.kind==='بيع'?'in':'out',currency:f.currency,amount:f.amount,date:f.date,party:f.party,voucher:'تسديد دين',note:f.note});
-  let left=f.amount;
-  db.invoices.filter(x=>x.kind===f.kind&&String(x.party||'').trim()===f.party&&x.currency===f.currency&&Number(x.remaining)>0).sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>{let used=Math.min(left,Number(x.remaining));if(used>0)f.allocations.push({no:x.no,kind:x.kind,amount:used});x.paid=Number(x.paid||0)+used;x.remaining=Number(x.remaining||0)-used;left-=used});
-  save();lastPaymentFingerprint=fingerprint;lastPaymentAt=Date.now();$('#paymentForm').reset();$('#paymentForm [name=date]').value=today();renderAccounts();
-  alert(left>0?'تم تسجيل الدفعة. بقي مبلغ غير موزع على فواتير مستحقة.':'تم تسجيل الدفعة وتوزيعها على أقدم الفواتير المستحقة.');
- }finally{paymentSaving=false;button.disabled=false;button.textContent='حفظ الدفعة';}
-};
-function paymentDuplicateKey(p){
- const allocations=Array.isArray(p.allocations)?p.allocations.map(a=>[String(a.no||''),String(a.kind||''),Number(a.amount||0)]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))):null;
- return JSON.stringify([String(p.kind||''),String(p.party||'').trim().replace(/\s+/g,' ').toLowerCase(),Number(p.amount||0),String(p.currency||''),String(p.date||''),String(p.note||'').trim(),allocations]);
-}
-$('#reviewDuplicatePayments').onclick=()=>{
- const groups=new Map();db.payments.forEach((p,i)=>{const key=paymentDuplicateKey(p);if(!groups.has(key))groups.set(key,[]);groups.get(key).push({p,i});});
- const duplicates=[...groups.values()].filter(g=>g.length>1);
- if(!duplicates.length)return alert('لم يتم العثور على دفعات متطابقة تماماً. لم يتم حذف أي بيانات.');
- const safeGroups=duplicates.filter(g=>g.every(x=>x.p.id));
- const legacyCount=duplicates.length-safeGroups.length;
- if(!safeGroups.length)return alert('وُجدت سجلات متشابهة قديمة بلا معرّفات فريدة. لم أحذفها حتى لا تتأثر المزامنة أو حركات الصندوق.');
- let removed=0;
- for(const group of safeGroups){
-  const sample=group[0].p,extra=group.slice(1);
-  const details=`الاسم: ${sample.party}\nالمبلغ: ${fmt(sample.amount)} ${sample.currency}\nالتاريخ: ${sample.date}\nعدد السجلات المتطابقة: ${group.length}\n\nسيبقى سجل واحد، وسيتم حذف ${extra.length} سجل/سجلات مع عكس توزيعها على الفواتير وحذف حركات الصندوق المرتبطة بها.\n\nهل تأكدت أن هذه السجلات مكررة وليست دفعات مستقلة؟`;
-  if(!confirm(details))continue;
-  for(const item of extra){
-   const p=item.p;
-   markSyncDeleted('payments',p);db.__deleted.push('payments:fp:'+paymentIdentity(p));
-   db.cash.filter(c=>c.paymentId===p.id).forEach(c=>markSyncDeleted('cash',c));
-   if(Array.isArray(p.allocations))p.allocations.forEach(a=>{const inv=db.invoices.find(x=>x.no===a.no&&x.kind===a.kind&&String(x.party||'').trim()===String(p.party||'').trim());if(inv){const amount=Number(a.amount||0);inv.paid=Math.max(0,Number(inv.paid||0)-amount);inv.remaining=Number(inv.remaining||0)+amount;}});
-   db.cash=db.cash.filter(c=>c.paymentId!==p.id);
-   const at=db.payments.findIndex(x=>x.id===p.id);if(at>=0)db.payments.splice(at,1);else{const fallback=db.payments.indexOf(p);if(fallback>=0)db.payments.splice(fallback,1);}
-   removed++;
-  }
- }
- if(removed){save();render();renderAccounts();}
- alert(removed?`تم حذف ${removed} دفعة مكررة بعد تأكيدك، مع تحديث أرصدة الفواتير والصندوق.${legacyCount?' وتم ترك مجموعات قديمة بلا معرّفات دون حذف حفاظاً على سلامة البيانات.':''}`:'لم يتم حذف أي دفعة.');
-};
+$('#savePayment').onclick=()=>{const f=Object.fromEntries(new FormData($('#paymentForm')));f.amount=Number(f.amount);if(!(f.amount>0)||!f.party.trim())return alert('أدخل الاسم والمبلغ بشكل صحيح');db.payments.push(f);db.cash.push({type:f.kind==='بيع'?'in':'out',currency:f.currency,amount:f.amount,date:f.date,party:f.party,voucher:'تسديد دين',note:f.note||''});let left=f.amount;db.invoices.filter(x=>x.kind===f.kind&&x.party.trim()===f.party.trim()&&x.currency===f.currency&&x.remaining>0).sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>{let used=Math.min(left,x.remaining);x.paid=Number(x.paid||0)+used;x.remaining-=used;left-=used});save();$('#paymentForm').reset();$('#paymentForm [name=date]').value=today();renderAccounts();alert(left>0?'تم تسجيل الدفعة. بقي مبلغ غير موزع على فواتير مستحقة.':'تم تسجيل الدفعة وتوزيعها على أقدم الفواتير المستحقة.');};
 $('#showStatement').onclick=()=>{let f=Object.fromEntries(new FormData($('#statementForm'))),party=(f.party||'').trim();if(!party)return alert('اكتب اسم الزبون أو المورد أولاً');let html='';for(const cur of ['SYP','USD']){let rows=[];db.invoices.filter(x=>(x.party||'').trim()===party&&x.currency===cur).forEach(x=>rows.push({date:x.date,type:'فاتورة '+x.kind,no:x.no,amount:x.kind==='بيع'?Number(x.total||0):-Number(x.total||0)}));db.payments.filter(x=>(x.party||'').trim()===party&&x.currency===cur).forEach(x=>rows.push({date:x.date,type:x.kind==='بيع'?'تسديد زبون':'تسديد مورد',no:'—',amount:x.kind==='بيع'?-Number(x.amount||0):Number(x.amount||0)}));rows.sort((a,b)=>a.date.localeCompare(b.date));let bal=0;const label=cur==='USD'?'الدولار ($)':'الليرة السورية (ل.س)';html+='<h4>كشف حساب '+label+'</h4>';if(rows.length){html+='<table><tr><th>التاريخ</th><th>البيان</th><th>الرقم</th><th>الحركة</th><th>الرصيد</th></tr>'+rows.map(r=>{bal+=r.amount;return '<tr><td>'+esc(r.date)+'</td><td>'+esc(r.type)+'</td><td>'+esc(r.no)+'</td><td>'+fmt(r.amount)+'</td><td>'+fmt(bal)+'</td></tr>'}).join('')+'</table><b>الرصيد النهائي: '+fmt(bal)+' '+(cur==='USD'?'$':'ل.س')+'</b>';}else{html+='<p>لا توجد حركات بهذه العملة.</p><b>الرصيد النهائي: 0 '+(cur==='USD'?'$':'ل.س')+'</b>';}}$('#statementRows').innerHTML='<h3>كشف حساب: '+esc(party)+'</h3>'+html;};
 function csvReport(){let rows=[['النوع','الرقم','التاريخ','الاسم','العملة','الإجمالي','المدفوع','المتبقي'],...db.invoices.map(x=>[x.kind,x.no,x.date,x.party,x.currency,x.total,x.paid,x.remaining])];let csv='\\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');let a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='essam-report.csv';a.click();URL.revokeObjectURL(u)}
 $('#exportReport').onclick=csvReport;$('#printReport').onclick=()=>window.print();
@@ -565,7 +490,7 @@ function requirePasswordOnStartup(){
  const stored=localStorage.getItem('essam_pin');
  box.style.display='flex'; box.classList.remove('hidden');
  if(stored){
-   box.querySelector('h3').textContent='تطبيق برنامج العصام مقفل';
+   box.querySelector('h3').textContent='تطبيق عصام الكريدي مقفل';
    $('#pinUnlock').type='password'; $('#pinUnlock').placeholder='أدخل الرقم السري';
    $('#pinUnlock').value=''; $('#unlockBtn').textContent='فتح التطبيق';
    $('#pinError').textContent='أدخل الرقم السري للمتابعة.';
@@ -598,7 +523,7 @@ window.essamRender=render;
 <button id="openCloud" type="button" style="position:fixed;bottom:14px;left:14px;z-index:1000;background:#16845b;color:#fff">المزامنة السحابية</button>
 <div id="cloudAuth" style="display:none;position:fixed;inset:0;z-index:20000;background:#10243aee;align-items:center;justify-content:center;padding:16px;font-family:Tahoma,Arial,sans-serif">
  <div style="background:white;border-radius:16px;padding:20px;width:min(100%,430px);color:#172536">
-  <h2 style="margin-top:0">برنامج العصام — الحساب السحابي</h2>
+  <h2 style="margin-top:0">عصام الكريدي — الحساب السحابي</h2>
   <p>أنشئ حساباً أو سجّل الدخول لمزامنة بياناتك بين أجهزتك.</p>
   <label style="display:block;margin:10px 0">البريد الإلكتروني<input id="cloudEmail" type="email" autocomplete="email" style="display:block;width:100%;padding:12px;box-sizing:border-box" /></label>
   <label style="display:block;margin:10px 0">كلمة المرور<input id="cloudPassword" type="password" autocomplete="current-password" style="display:block;width:100%;padding:12px;box-sizing:border-box" /></label>
@@ -637,13 +562,10 @@ window.essamRender=render;
        if(!window.firebase.firestore)await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
        if(!firebase.apps.length)firebase.initializeApp(cfg);
        auth=firebase.auth();store=firebase.firestore();
-       // تحسين اتصال Firestore على متصفحات الهاتف والشبكات التي تعطل WebChannel.
-       // يجب ضبطه قبل أول قراءة أو كتابة على قاعدة البيانات.
-       try{store.settings({experimentalForceLongPolling:true,useFetchStreams:false});}catch(e){console.warn('Firestore settings:',e);}
        try{await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);}catch(e){}
        auth.onAuthStateChanged(handleAuth);
        return true;
-     }catch(e){loading=null;status.textContent='تعذر تحميل خدمات Firebase: '+e.message+' يمكنك متابعة استخدام التطبيق محلياً ثم الضغط على المزامنة لإعادة المحاولة.';return false;}
+     }catch(e){status.textContent='تعذر تشغيل المزامنة: '+e.message+' يمكنك متابعة استخدام التطبيق محلياً.';return false;}
    })();
    return loading;
  }
@@ -677,18 +599,9 @@ window.essamRender=render;
      (cloud[k]||[]).forEach(x=>map.set(k+':'+recordKey(k,x),x));
      (local[k]||[]).forEach(x=>map.set(k+':'+recordKey(k,x),x));
      out[k]=Array.from(map.entries()).filter(([key])=>!deleted.includes(key)).map(([,value])=>value);
-     if(k==='payments'){const seen=new Set();out[k]=out[k].filter(p=>{const fp='payments:fp:'+paymentIdentity(p);if(deleted.includes(fp))return false;const id=paymentIdentity(p);if(seen.has(id))return false;seen.add(id);return true;});}
    });
    out.seq={...(cloud.seq||{}),...(local.seq||{})};
-   const localRateTime=Number(local.exchangeRateUpdatedAt)||0;
-   const cloudRateTime=Number(cloud.exchangeRateUpdatedAt)||0;
-   if(cloudRateTime>localRateTime){
-     out.exchangeRate=Number(cloud.exchangeRate)||0;
-     out.exchangeRateUpdatedAt=cloudRateTime;
-   }else{
-     out.exchangeRate=Number(local.exchangeRate)||Number(cloud.exchangeRate)||0;
-     out.exchangeRateUpdatedAt=localRateTime||cloudRateTime;
-   }
+   if(!local.exchangeRate)out.exchangeRate=cloud.exchangeRate||0;
    return out;
  }
  function persistMerged(data){
@@ -748,41 +661,17 @@ window.essamRender=render;
      hide();
    }catch(e){
      ready=false;
-     status.textContent='تعذر بدء المزامنة ('+(e.code||'خطأ')+'): '+(e.message||'خطأ غير معروف')+'. جرّب تبديل الشبكة أو إيقاف VPN ثم أعد فتح المزامنة. بيانات الجهاز لم تُحذف.';
+     status.textContent='تعذر بدء المزامنة ('+(e.code||'خطأ')+'): '+(e.message||'خطأ غير معروف')+'. بيانات الجهاز لم تُحذف.';
    }
  }
- async function checkAuthNetwork(){
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
-   try{
-     // طلب تشخيصي لا يرسل البريد أو كلمة المرور؛ يختبر الوصول إلى خادم Firebase Auth فقط.
-     const response=await fetch('https://identitytoolkit.googleapis.com/v1/projects?key='+encodeURIComponent(cfg.apiKey),{method:'GET',mode:'cors',cache:'no-store',signal:controller.signal});
-     return {ok:true,status:response.status};
-   }catch(e){return {ok:false,error:e.name==='AbortError'?'انتهت مهلة الاتصال بخادم تسجيل الدخول':'تعذر الوصول إلى identitytoolkit.googleapis.com'};}
-   finally{clearTimeout(timer);}
- }
  async function sign(mode){
-   if(!navigator.onLine){status.textContent='لا يوجد اتصال بالإنترنت. بياناتك محفوظة على هذا الجهاز.';return;}
+   if(!navigator.onLine){status.textContent='يلزم الاتصال بالإنترنت لتسجيل الدخول أو إنشاء الحساب. يمكنك استخدام التطبيق محلياً الآن.';return;}
    if(!await loadFirebase())return;
    const email=document.getElementById('cloudEmail').value.trim(),password=document.getElementById('cloudPassword').value;
    if(!email||password.length<6){status.textContent='أدخل بريداً صحيحاً وكلمة مرور من 6 أحرف على الأقل.';return;}
-   const buttons=[document.getElementById('cloudLogin'),document.getElementById('cloudRegister')];buttons.forEach(b=>b.disabled=true);
-   status.textContent='جارٍ فحص الاتصال بخادم تسجيل الدخول...';
-   try{
-     const net=await checkAuthNetwork();
-     if(!net.ok){status.textContent=net.error+'. جرّب شبكة Wi‑Fi أخرى أو بيانات الهاتف، وأوقف VPN أو مانع الإعلانات. لم يتم تغيير الحساب أو حذف أي بيانات.';return;}
-     let lastError;
-     for(let attempt=1;attempt<=3;attempt++){
-       try{
-         if(mode==='new')await auth.createUserWithEmailAndPassword(email,password);
-         else await auth.signInWithEmailAndPassword(email,password);
-         return;
-       }catch(e){lastError=e;if(e.code!=='auth/network-request-failed'&&e.code!=='auth/timeout')throw e;if(attempt<3){status.textContent='انقطع الاتصال مؤقتاً؛ إعادة المحاولة '+(attempt+1)+' من 3...';await new Promise(r=>setTimeout(r,1200*attempt));}}
-     }
-     throw lastError;
-   }catch(e){
-     if(e.code==='auth/network-request-failed'||e.code==='auth/timeout')status.textContent='تعذر الوصول إلى خدمة تسجيل الدخول في Firebase بعد 3 محاولات. غالباً الشبكة أو DNS تحجب الاتصال؛ جرّب بيانات الهاتف بدلاً من Wi‑Fi أو العكس، وأوقف VPN ومانع الإعلانات. بياناتك المحلية لم تتأثر.';
-     else status.textContent='لم ينجح الدخول: '+(e.message||e.code||'خطأ غير معروف');
-   }finally{buttons.forEach(b=>b.disabled=false);}
+   status.textContent='جارٍ الاتصال...';
+   try{if(mode==='new')await auth.createUserWithEmailAndPassword(email,password);else await auth.signInWithEmailAndPassword(email,password);}
+   catch(e){status.textContent='لم ينجح الدخول: '+e.message;}
  }
  document.getElementById('cloudLogin').onclick=()=>sign('login');
  document.getElementById('cloudRegister').onclick=()=>sign('new');
@@ -790,7 +679,7 @@ window.essamRender=render;
  window.addEventListener('online',async()=>{
    status.textContent='عاد الاتصال. جارٍ استئناف المزامنة التلقائية...';
    if(currentUser)await handleAuth(currentUser);
-   else if(!auth){loading=null;await loadFirebase();}
+   else if(!auth)await loadFirebase();
  });
  window.addEventListener('offline',()=>{status.textContent='انقطع الإنترنت. التطبيق يعمل محلياً، وستُستأنف المزامنة عند عودته.';});
  // لا نحمّل Firebase ولا ننتظر الشبكة عند فتح التطبيق؛ نبدأ بالخلفية فقط إذا كان هناك اتصال.
@@ -802,7 +691,7 @@ window.essamRender=render;
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js').then(function(reg){if(reg.update)reg.update();}).catch(function (error) {
+    navigator.serviceWorker.register('./sw.js').catch(function (error) {
       console.warn('تعذر تفعيل العمل دون إنترنت:', error);
     });
   });
