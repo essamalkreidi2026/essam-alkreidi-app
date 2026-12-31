@@ -589,7 +589,7 @@ window.essamRender=render;
    (local||[]).forEach(x=>{const k=recordKey(kind,x);if(!map.has(k))map.set(k,x);});
    return Array.from(map.values());
  }
- function mergeAll(local,cloud){
+ function mergeAll(local,cloud,preferCloudRate=false){
    local=cloneData(local);cloud=cloneData(cloud);
    const deleted=[...new Set([...(cloud.__deleted||[]),...(local.__deleted||[])].filter(x=>typeof x==='string'&&x.length))];
    const out={...cloud,...local,__deleted:deleted};
@@ -600,7 +600,7 @@ window.essamRender=render;
      out[k]=Array.from(map.entries()).filter(([key])=>!deleted.includes(key)).map(([,value])=>value);
    });
    out.seq={...(cloud.seq||{}),...(local.seq||{})};
-   if(!local.exchangeRate)out.exchangeRate=cloud.exchangeRate||0;
+   out.exchangeRate=(preferCloudRate && Number(cloud.exchangeRate)>0) ? Number(cloud.exchangeRate) : (Number(local.exchangeRate)>0 ? Number(local.exchangeRate) : (Number(cloud.exchangeRate)||0));
    return out;
  }
  function persistMerged(data){
@@ -615,7 +615,8 @@ window.essamRender=render;
        const snap=await tx.get(ref);
        const cloud=snap.exists?(snap.data().data||{}):{};
        const merged=mergeAll(window.essamGetLocalData(),cloud);
-       tx.set(ref,{data:merged,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+       const cloudData=cloneData(merged);
+       tx.set(ref,{data:cloudData,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
        persistMerged(merged);
      });
      status.textContent='المزامنة التلقائية تعمل وتم إرسال التغييرات.';
@@ -630,7 +631,7 @@ window.essamRender=render;
    cloudUnsub=shopRef().onSnapshot(snap=>{
      if(!snap.exists)return;
      const cloud=snap.data().data||{};
-     const merged=mergeAll(window.essamGetLocalData(),cloud);
+     const merged=mergeAll(window.essamGetLocalData(),cloud,true);
      if(JSON.stringify(merged)!==JSON.stringify(db)){
        persistMerged(merged);
        queueSync();
@@ -651,7 +652,8 @@ window.essamRender=render;
        const snap=await tx.get(ref);
        const cloud=snap.exists?(snap.data().data||{}):{};
        const merged=mergeAll(window.essamGetLocalData(),cloud);
-       tx.set(ref,{data:merged,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+       const cloudData=cloneData(merged);
+       tx.set(ref,{data:cloudData,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
        persistMerged(merged);
      });
      ready=true;
