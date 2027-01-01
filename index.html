@@ -421,12 +421,12 @@ $('#invoiceRows').innerHTML=matched.length
 document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>showInvoice(+b.dataset.show));document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>removeInvoice(+b.dataset.del));}
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(z=>z.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(z=>z.classList.remove('active'));$('#'+b.dataset.page).classList.add('active')}));
 $('#saveCash').onclick=()=>{let f=Object.fromEntries(new FormData($('#cashForm')));f.amount=+f.amount;if(!f.amount||f.amount<0)return alert('أدخل مبلغاً صحيحاً');db.cash.push(f);$('#cashForm').reset();$('#cashForm [name=date]').value=today();save()};
-$('#saveRate').onclick=()=>{const rate=Number($('#exchangeRate').value);if(!(rate>0))return alert('أدخل سعر صرف صحيحاً أكبر من صفر');db.exchangeRate=rate;db.exchangeRateUpdatedAt=Date.now();save();alert('تم حفظ سعر الصرف وإرساله للمزامنة.');};
+$('#saveRate').onclick=()=>{const rate=Number($('#exchangeRate').value);if(!(rate>0))return alert('أدخل سعر صرف صحيحاً أكبر من صفر');db.exchangeRate=rate;db.exchangeRateUpdatedAt=Date.now();db.exchangeRatePending=true;save();alert('تم حفظ سعر الصرف، وسيُرسل إلى الجهاز الآخر عند اكتمال الاتصال السحابي.');};
 $('#invoiceForm [name=currency]').addEventListener('change',()=>document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem));
 $('#saveItem').onclick=()=>{let f=Object.fromEntries(new FormData($('#itemForm')));if(!f.name.trim())return alert('أدخل اسم المادة');f.code=String(f.code||'').trim();if(f.code&&db.items.some((x,i)=>String(x.code||'').trim()===f.code&&i!==editingItemIndex))return alert('هذا الكود مسجل لمادة أخرى.');f.qty=+f.qty;f.buy=+f.buy;f.sell=+f.sell;if(editingItemIndex!==null){db.items[editingItemIndex]={...db.items[editingItemIndex],...f};cancelItemEdit();}else{db.items.push(f);$('#itemForm').reset();}save()};
 $('#cancelItemEdit').onclick=cancelItemEdit;
 $('#itemCode').addEventListener('change',()=>{if($('#itemCode').value.trim())fillItemFromBarcode($('#itemCode').value.trim())});
-let searchRenderTimer=0;const scheduleSearchRender=()=>{clearTimeout(searchRenderTimer);searchRenderTimer=setTimeout(render,140)};$('#invoiceSearch').addEventListener('input',scheduleSearchRender);$('#itemSearch').addEventListener('input',scheduleSearchRender);$('#addLine').onclick=addLine;$('#saveInvoice').onclick=saveInvoice;$('#clearInvoice').onclick=newInvoice;$('#kind').onchange=()=>{refreshNo();document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem);};$('#invoiceForm [name=paid]').oninput=calc;$('#discountType').onchange=calc;$('#discountValue').oninput=calc;
+$('#invoiceSearch').addEventListener('input',render);$('#itemSearch').addEventListener('input',render);$('#addLine').onclick=addLine;$('#saveInvoice').onclick=saveInvoice;$('#clearInvoice').onclick=newInvoice;$('#kind').onchange=()=>{refreshNo();document.querySelectorAll('#invoiceLines .rowline').forEach(fillKnownItem);};$('#invoiceForm [name=paid]').oninput=calc;$('#discountType').onchange=calc;$('#discountValue').oninput=calc;
 // الآلة الحاسبة
 let calcCurrent='0', calcStored=null, calcOperator=null, calcFresh=false;
 const calcDisplay=$('#calcDisplay'), calcMessage=$('#calcMessage');
@@ -536,7 +536,6 @@ window.essamRender=render;
   <button id="cloudLogin" style="background:#16845b;color:white;margin:4px">تسجيل الدخول</button>
   <button id="cloudRegister" style="background:#10243a;color:white;margin:4px">إنشاء حساب جديد</button>
   <button id="cloudLogout" style="display:none;margin:4px">تسجيل الخروج</button>
-  <button id="syncNow" type="button" style="display:none;background:#1769aa;color:white;margin:4px">مزامنة الآن</button>
 <button id="closeCloud" type="button" style="margin:4px">إغلاق</button>
   <p id="cloudStatus" style="font-size:13px;line-height:1.7"></p>
  </div>
@@ -569,8 +568,6 @@ window.essamRender=render;
        if(!window.firebase.firestore)await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
        if(!firebase.apps.length)firebase.initializeApp(cfg);
        auth=firebase.auth();store=firebase.firestore();
-       // تحسين توافق Firestore مع الشبكات التي تقطع اتصال WebChannel/HTTP2
-       try{store.settings({experimentalForceLongPolling:true,useFetchStreams:false});}catch(e){console.warn('Firestore transport settings:',e);}
        try{await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);}catch(e){}
        auth.onAuthStateChanged(handleAuth);
        return true;
@@ -603,13 +600,23 @@ window.essamRender=render;
      out[k]=Array.from(map.entries()).filter(([key])=>!deleted.includes(key)).map(([,value])=>value);
    });
    out.seq={...(cloud.seq||{}),...(local.seq||{})};
-   // مزامنة سعر الصرف حسب آخر وقت تعديل؛ الأحدث يفوز على الجهازين.
+   // التغيير المحلي المعلّق له الأولوية حتى يُكتب في السحابة؛ هذا يمنع فرق ساعات الأجهزة من إسقاط السعر الجديد.
    const localRateTime=Number(local.exchangeRateUpdatedAt)||0;
    const cloudRateTime=Number(cloud.exchangeRateUpdatedAt)||0;
-   if(localRateTime>cloudRateTime){out.exchangeRate=Number(local.exchangeRate)||0;out.exchangeRateUpdatedAt=localRateTime;}
-   else if(cloudRateTime>localRateTime){out.exchangeRate=Number(cloud.exchangeRate)||0;out.exchangeRateUpdatedAt=cloudRateTime;}
-   else if(preferCloudRate && Number(cloud.exchangeRate)>0){out.exchangeRate=Number(cloud.exchangeRate);out.exchangeRateUpdatedAt=cloudRateTime;}
-   else {out.exchangeRate=Number(local.exchangeRate)||Number(cloud.exchangeRate)||0;out.exchangeRateUpdatedAt=Math.max(localRateTime,cloudRateTime);}
+   if(local.exchangeRatePending===true){
+     out.exchangeRate=Number(local.exchangeRate)||0;
+     out.exchangeRateUpdatedAt=Math.max(Date.now(),localRateTime,cloudRateTime+1);
+     out.exchangeRatePending=true;
+   }else if(cloudRateTime>localRateTime){
+     out.exchangeRate=Number(cloud.exchangeRate)||0;out.exchangeRateUpdatedAt=cloudRateTime;out.exchangeRatePending=false;
+   }else if(localRateTime>cloudRateTime){
+     out.exchangeRate=Number(local.exchangeRate)||0;out.exchangeRateUpdatedAt=localRateTime;out.exchangeRatePending=false;
+   }else if(preferCloudRate && Number(cloud.exchangeRate)>0){
+     out.exchangeRate=Number(cloud.exchangeRate);out.exchangeRateUpdatedAt=cloudRateTime;out.exchangeRatePending=false;
+   }else{
+     out.exchangeRate=Number(local.exchangeRate)||Number(cloud.exchangeRate)||0;
+     out.exchangeRateUpdatedAt=Math.max(localRateTime,cloudRateTime);out.exchangeRatePending=false;
+   }
    return out;
  }
  function persistMerged(data){
@@ -633,7 +640,7 @@ window.essamRender=render;
      status.textContent='تعذر الاتصال بالسحابة ('+(e.code||'خطأ')+'): '+(e.message||'تحقق من الإنترنت وصلاحية Firestore')+'. بقيت بياناتك محفوظة.';
    }finally{syncBusy=false;}
  }
- function queueSync(){clearTimeout(syncTimer);syncTimer=setTimeout(pushLatest,450);}
+ function queueSync(){clearTimeout(syncTimer);syncTimer=setTimeout(pushLatest,800);}
  function listenCloud(){
    if(cloudUnsub){cloudUnsub();cloudUnsub=null;}
    if(!currentUser||!navigator.onLine)return;
@@ -641,17 +648,16 @@ window.essamRender=render;
      if(!snap.exists)return;
      const cloud=snap.data().data||{};
      const merged=mergeAll(window.essamGetLocalData(),cloud,true);
-     const mergedText=JSON.stringify(merged);const localText=localStorage.getItem(KEY)||'';if(mergedText!==localText){
+     if(JSON.stringify(merged)!==JSON.stringify(db)){
        persistMerged(merged);
        queueSync();
      }
-   },e=>{status.textContent='تعذر استقبال تحديثات السحابة ('+(e.code||'خطأ')+'): '+(e.message||'تحقق من الاتصال وقواعد Firestore')+'. بيانات الجهاز محفوظة.';});
+   },()=>{status.textContent='تعذر استقبال تحديثات السحابة حالياً؛ بيانات الجهاز محفوظة.';});
  }
  window.essamCloudSave=()=>{if(currentUser&&ready)queueSync();};
  async function handleAuth(user){
    currentUser=user;ready=false;
    document.getElementById('cloudLogout').style.display=user?'inline-block':'none';
-   document.getElementById('syncNow').style.display=user?'inline-block':'none';
    if(cloudUnsub){cloudUnsub();cloudUnsub=null;}
    if(!user){status.textContent='سجّل الدخول بالحساب نفسه على الجهازين لتفعيل النقل التلقائي.';return;}
    if(!navigator.onLine){status.textContent='لا يوجد اتصال بالإنترنت. ستبدأ المزامنة عند عودته.';return;}
@@ -686,8 +692,7 @@ window.essamRender=render;
  }
  document.getElementById('cloudLogin').onclick=()=>sign('login');
  document.getElementById('cloudRegister').onclick=()=>sign('new');
- document.getElementById('cloudLogout').onclick=async()=>{if(auth)await auth.signOut();ready=false;document.getElementById('syncNow').style.display='none';status.textContent='تم تسجيل الخروج. التطبيق مستمر بالعمل محلياً.';};
- document.getElementById('syncNow').onclick=async()=>{const b=document.getElementById('syncNow');if(!currentUser){status.textContent='سجّل الدخول أولاً لتفعيل المزامنة.';return;}if(!navigator.onLine){status.textContent='لا يوجد اتصال بالإنترنت.';return;}if(!ready){status.textContent='جارٍ تهيئة المزامنة، انتظر قليلاً ثم حاول مجدداً.';await handleAuth(currentUser);return;}b.disabled=true;b.textContent='جارٍ المزامنة...';try{await pushLatest();}finally{b.disabled=false;b.textContent='مزامنة الآن';}};
+ document.getElementById('cloudLogout').onclick=async()=>{if(auth)await auth.signOut();ready=false;status.textContent='تم تسجيل الخروج. التطبيق مستمر بالعمل محلياً.';};
  window.addEventListener('online',async()=>{
    status.textContent='عاد الاتصال. جارٍ استئناف المزامنة التلقائية...';
    if(currentUser)await handleAuth(currentUser);
@@ -695,9 +700,8 @@ window.essamRender=render;
  });
  window.addEventListener('offline',()=>{status.textContent='انقطع الإنترنت. التطبيق يعمل محلياً، وستُستأنف المزامنة عند عودته.';});
  // لا نحمّل Firebase ولا ننتظر الشبكة عند فتح التطبيق؛ نبدأ بالخلفية فقط إذا كان هناك اتصال.
- // ابدأ التطبيق محلياً أولاً، ثم حمّل Firebase بعد اكتمال رسم الواجهة حتى لا يتأخر التشغيل.
- const startCloud=()=>{if(navigator.onLine)loadFirebase();};
- if('requestIdleCallback' in window)requestIdleCallback(startCloud,{timeout:2500});else setTimeout(startCloud,1800);
+ if(navigator.onLine)loadFirebase();
+ else status.textContent='التطبيق يعمل محلياً دون إنترنت.';
 })();
 </script>
 
