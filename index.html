@@ -536,6 +536,7 @@ window.essamRender=render;
   <button id="cloudLogin" style="background:#16845b;color:white;margin:4px">تسجيل الدخول</button>
   <button id="cloudRegister" style="background:#10243a;color:white;margin:4px">إنشاء حساب جديد</button>
   <button id="cloudLogout" style="display:none;margin:4px">تسجيل الخروج</button>
+  <button id="syncNow" type="button" style="display:none;background:#1769aa;color:white;margin:4px">مزامنة الآن</button>
 <button id="closeCloud" type="button" style="margin:4px">إغلاق</button>
   <p id="cloudStatus" style="font-size:13px;line-height:1.7"></p>
  </div>
@@ -650,6 +651,7 @@ window.essamRender=render;
  async function handleAuth(user){
    currentUser=user;ready=false;
    document.getElementById('cloudLogout').style.display=user?'inline-block':'none';
+   document.getElementById('syncNow').style.display=user?'inline-block':'none';
    if(cloudUnsub){cloudUnsub();cloudUnsub=null;}
    if(!user){status.textContent='سجّل الدخول بالحساب نفسه على الجهازين لتفعيل النقل التلقائي.';return;}
    if(!navigator.onLine){status.textContent='لا يوجد اتصال بالإنترنت. ستبدأ المزامنة عند عودته.';return;}
@@ -684,7 +686,8 @@ window.essamRender=render;
  }
  document.getElementById('cloudLogin').onclick=()=>sign('login');
  document.getElementById('cloudRegister').onclick=()=>sign('new');
- document.getElementById('cloudLogout').onclick=async()=>{if(auth)await auth.signOut();ready=false;status.textContent='تم تسجيل الخروج. التطبيق مستمر بالعمل محلياً.';};
+ document.getElementById('cloudLogout').onclick=async()=>{if(auth)await auth.signOut();ready=false;document.getElementById('syncNow').style.display='none';status.textContent='تم تسجيل الخروج. التطبيق مستمر بالعمل محلياً.';};
+ document.getElementById('syncNow').onclick=async()=>{const b=document.getElementById('syncNow');if(!currentUser){status.textContent='سجّل الدخول أولاً لتفعيل المزامنة.';return;}if(!navigator.onLine){status.textContent='لا يوجد اتصال بالإنترنت.';return;}if(!ready){status.textContent='جارٍ تهيئة المزامنة، انتظر قليلاً ثم حاول مجدداً.';await handleAuth(currentUser);return;}b.disabled=true;b.textContent='جارٍ المزامنة...';try{await pushLatest();}finally{b.disabled=false;b.textContent='مزامنة الآن';}};
  window.addEventListener('online',async()=>{
    status.textContent='عاد الاتصال. جارٍ استئناف المزامنة التلقائية...';
    if(currentUser)await handleAuth(currentUser);
@@ -695,7 +698,6 @@ window.essamRender=render;
  // ابدأ التطبيق محلياً أولاً، ثم حمّل Firebase بعد اكتمال رسم الواجهة حتى لا يتأخر التشغيل.
  const startCloud=()=>{if(navigator.onLine)loadFirebase();};
  if('requestIdleCallback' in window)requestIdleCallback(startCloud,{timeout:2500});else setTimeout(startCloud,1800);
- else status.textContent='التطبيق يعمل محلياً دون إنترنت.';
 })();
 </script>
 
